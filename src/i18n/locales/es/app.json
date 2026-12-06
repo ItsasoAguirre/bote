@@ -100,7 +100,12 @@
       "noCodeTitle": "Sin código todavía",
       "noCodeMessage": "Conéctate a internet para obtener el código de invitación.",
       "messageWithLink": "Únete a «{{group}}» en Bote para apuntar los gastos juntos: {{link}}\n\nO abre la app, pulsa «Unirme con código» y escribe: {{code}}",
-      "message": "Únete a «{{group}}» para apuntar los gastos juntos. Abre la app, pulsa «Unirme con código» y escribe: {{code}}"
+      "message": "Únete a «{{group}}» para apuntar los gastos juntos. Abre la app, pulsa «Unirme con código» y escribe: {{code}}",
+      "chooseTitle": "¿Qué tipo de acceso quieres dar?",
+      "asEditor": "Puede editar",
+      "asViewer": "Solo lectura",
+      "viewerMessageWithLink": "Mira los gastos de «{{group}}» en Bote (solo lectura): {{link}}\n\nO abre la app, pulsa «Unirme con código» y escribe: {{code}}",
+      "viewerMessage": "Mira los gastos de «{{group}}» (solo lectura). Abre la app, pulsa «Unirme con código» y escribe: {{code}}"
     },
     "archived": "🗄️ Grupo archivado",
     "unarchive": "Desarchivar",
@@ -160,5 +165,11 @@
   "groupsStore": {
     "saveFailedTitle": "No se ha podido guardar",
     "saveFailedMessage": "Comprueba tu conexión a internet e inténtalo de nuevo."
+  },
+  "readOnly": {
+    "banner": "👀 Solo lectura: puedes ver los gastos y los saldos, pero no cambiarlos.",
+    "options": "Opciones",
+    "optionsHint": "Tienes acceso de solo lectura a este grupo.",
+    "expenseHint": "Solo lectura: no puedes cambiar este gasto."
   }
 }
