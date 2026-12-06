@@ -16,7 +16,7 @@ export default function EditGroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const group = useGroup(id);
   const { updateGroup, setMuted } = useGroups();
-  const { exporting, run: runExport } = useExport(group);
+  const { exporting, run: runExport, exportPdf, sheet: exportSheet } = useExport(group);
   const actions = useGroupActions(() => router.dismissTo('/'));
 
   if (!group) return null;
@@ -55,7 +55,7 @@ export default function EditGroupScreen() {
                 title={exporting === 'pdf' ? t('editGroup.generatingPdf') : t('editGroup.pdf')}
                 variant="secondary"
                 disabled={exporting !== null}
-                onPress={() => void runExport('pdf')}
+                onPress={exportPdf}
               />
               <Button
                 title={exporting === 'backup' ? t('editGroup.preparingBackup') : t('editGroup.backup')}
@@ -66,6 +66,7 @@ export default function EditGroupScreen() {
               <AppText variant="caption">
                 {t('editGroup.exportHint')}
               </AppText>
+              {exportSheet}
             </View>
           </Field>
           <Field label={t('editGroup.manage')}>

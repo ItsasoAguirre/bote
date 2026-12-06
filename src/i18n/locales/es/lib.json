@@ -74,7 +74,7 @@
     "balance": "Saldo",
     "settleUp": "Cómo saldar cuentas",
     "allSettled": "Todo está saldado. Nadie debe nada.",
-    "settlement": "{{from}} paga {{amount}} a {{to}}",
+    "settlement": "{{from}} debe {{amount}} a {{to}}",
     "byCategory": "Gasto por categoría",
     "category": "Categoría",
     "expenses": "Gastos",
@@ -84,8 +84,12 @@
     "date": "Fecha",
     "title": "Concepto",
     "who": "Quién",
-    "whoIncome": "Recibió {{name}} · para {{names}}",
-    "whoExpense": "Pagó {{payers}} · para {{names}}",
-    "footer": "Generado con Bote el {{date}}."
+    "footer": "Generado con Bote el {{date}}.",
+    "monthBalances": "Saldos del mes",
+    "monthBalancesHint": "Solo cuentan los movimientos de este mes.",
+    "settleUpAll": "Cómo saldar cuentas (todo el grupo, a día de hoy)",
+    "whoPaid": "Pagó: {{list}}",
+    "whoReceived": "Recibió: {{list}}",
+    "whoShares": "Parte de cada uno: {{list}}"
   }
 }

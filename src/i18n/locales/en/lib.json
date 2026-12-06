@@ -74,7 +74,7 @@
     "balance": "Balance",
     "settleUp": "How to settle up",
     "allSettled": "All settled up. Nobody owes anything.",
-    "settlement": "{{from}} pays {{amount}} to {{to}}",
+    "settlement": "{{from}} owes {{to}} {{amount}}",
     "byCategory": "Spending by category",
     "category": "Category",
     "expenses": "Expenses",
@@ -84,8 +84,12 @@
     "date": "Date",
     "title": "Description",
     "who": "Who",
-    "whoIncome": "Received by {{name}} · for {{names}}",
-    "whoExpense": "Paid by {{payers}} · for {{names}}",
-    "footer": "Generated with Bote on {{date}}."
+    "footer": "Generated with Bote on {{date}}.",
+    "monthBalances": "Balances this month",
+    "monthBalancesHint": "Only this month’s transactions count.",
+    "settleUpAll": "How to settle up (whole group, as of today)",
+    "whoPaid": "Paid: {{list}}",
+    "whoReceived": "Received: {{list}}",
+    "whoShares": "Each one’s part: {{list}}"
   }
 }
