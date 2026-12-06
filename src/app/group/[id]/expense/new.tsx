@@ -1,10 +1,10 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { ExpenseForm } from '@/components/expense-form';
 import { t } from '@/i18n';
 import { loanSummary } from '@/lib/loan';
-import type { Expense, Group } from '@/lib/types';
+import { canEdit, type Expense, type Group } from '@/lib/types';
 import { useGroup, useGroups, useMe } from '@/store/groups';
 
 /** Prefilled forms for loan groups. Amount 0 means "left empty for you to type". */
@@ -38,6 +38,8 @@ export default function NewExpenseScreen() {
   const { addExpense, addRecurring } = useGroups();
 
   if (!group) return null;
+  // Viewers have no way here, but a deep link could still open it.
+  if (!canEdit(group)) return <Redirect href={{ pathname: '/group/[id]', params: { id: group.id } }} />;
 
   const duplicate = from ? group.expenses.find((e) => e.id === from) : undefined;
   const fromPreset = preset ? loanPreset(group, preset, me) : undefined;

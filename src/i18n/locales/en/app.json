@@ -100,7 +100,12 @@
       "noCodeTitle": "No code yet",
       "noCodeMessage": "Connect to the internet to get the invite code.",
       "messageWithLink": "Join “{{group}}” on Bote so we can track our expenses together: {{link}}\n\nOr open the app, tap “Join with code” and enter: {{code}}",
-      "message": "Join “{{group}}” so we can track our expenses together. Open the app, tap “Join with code” and enter: {{code}}"
+      "message": "Join “{{group}}” so we can track our expenses together. Open the app, tap “Join with code” and enter: {{code}}",
+      "chooseTitle": "What kind of access?",
+      "asEditor": "Can edit",
+      "asViewer": "Read-only",
+      "viewerMessageWithLink": "See the expenses of “{{group}}” on Bote (read-only): {{link}}\n\nOr open the app, tap “Join with code” and type: {{code}}",
+      "viewerMessage": "See the expenses of “{{group}}” (read-only). Open the app, tap “Join with code” and type: {{code}}"
     },
     "archived": "🗄️ Archived group",
     "unarchive": "Unarchive",
@@ -160,5 +165,11 @@
   "groupsStore": {
     "saveFailedTitle": "Couldn't save",
     "saveFailedMessage": "Check your internet connection and try again."
+  },
+  "readOnly": {
+    "banner": "👀 Read-only: you can see expenses and balances, but not change them.",
+    "options": "Options",
+    "optionsHint": "You have read-only access to this group.",
+    "expenseHint": "Read-only: you can’t change this expense."
   }
 }

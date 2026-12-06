@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useActionSheet } from '@/components/action-sheet';
 import { useExpenseActions } from '@/components/expense-actions';
 import { LoanSummaryCard } from '@/components/loan-summary';
 import { StatsView } from '@/components/stats-view';
@@ -20,7 +21,7 @@ import { expensePayments } from '@/lib/split';
 import { appEnv } from '@/lib/supabase';
 import { INVITE_HOST } from '@/config/environments';
 import { formatDate, t } from '@/i18n';
-import type { Expense, Group } from '@/lib/types';
+import { canEdit, type Expense, type Group } from '@/lib/types';
 import { useGroup, useGroups, useMe } from '@/store/groups';
 
 type Tab = 'expenses' | 'balances' | 'stats';
@@ -30,19 +31,23 @@ function joinNames(names: string[]): string {
   return names.length <= 1 ? (names[0] ?? '') : t('groupScreen.andList', { list: names.slice(0, -1).join(', '), last: names[names.length - 1] });
 }
 
-function invite(group: Group) {
-  if (!group.inviteCode) {
+/** Shares the editor or the read-only invite. The codes come from the server (editors only). */
+async function shareInvite(group: Group, kind: 'editor' | 'viewer', getInviteCodes: (id: string) => Promise<{ editor: string; viewer: string }>) {
+  let code: string;
+  try {
+    code = (await getInviteCodes(group.id))[kind];
+  } catch {
     Alert.alert(t('groupScreen.invite.noCodeTitle'), t('groupScreen.invite.noCodeMessage'));
     return;
   }
   // The link opens the app on Android (App Links) or, without it, the web version on the join
   // screen. The code is also included, for anyone who prefers to type it.
-  const code = group.inviteCode;
   const link = appEnv === 'local' ? null : `https://${INVITE_HOST[appEnv]}/join?code=${encodeURIComponent(code)}`;
+  const viewer = kind === 'viewer';
   void Share.share({
     message: link
-      ? t('groupScreen.invite.messageWithLink', { group: group.name, link, code })
-      : t('groupScreen.invite.message', { group: group.name, code }),
+      ? t(viewer ? 'groupScreen.invite.viewerMessageWithLink' : 'groupScreen.invite.messageWithLink', { group: group.name, link, code })
+      : t(viewer ? 'groupScreen.invite.viewerMessage' : 'groupScreen.invite.message', { group: group.name, code }),
   });
 }
 
@@ -54,7 +59,8 @@ export default function GroupScreen() {
   const theme = useTheme();
   const [tab, setTab] = useState<Tab>('expenses');
   const askedWho = useRef(false);
-  const { ready, setArchived } = useGroups();
+  const { ready, setArchived, getInviteCodes } = useGroups();
+  const inviteSheet = useActionSheet();
 
   // The group can disappear while open (its creator deleted it, or I left it on another screen).
   useEffect(() => {
@@ -72,6 +78,23 @@ export default function GroupScreen() {
   if (!group) return null;
 
   const isLoan = group.type === 'loan';
+  const editable = canEdit(group);
+  const invite = () =>
+    inviteSheet.show({
+      title: t('groupScreen.invite.chooseTitle'),
+      actions: [
+        {
+          label: t('groupScreen.invite.asEditor'),
+          emoji: '✏️',
+          onPress: () => void shareInvite(group, 'editor', getInviteCodes),
+        },
+        {
+          label: t('groupScreen.invite.asViewer'),
+          emoji: '👀',
+          onPress: () => void shareInvite(group, 'viewer', getInviteCodes),
+        },
+      ],
+    });
   const myName = group.members.find((m) => m.id === me)?.name;
   const myBalance = me ? (computeBalances(group)[me] ?? 0) : 0;
   const money = (cents: number) => formatMoney(cents, group.currency);
@@ -83,24 +106,33 @@ export default function GroupScreen() {
           title: `${groupEmoji(group)} ${group.name}`,
           headerRight: () => (
             <View style={styles.headerActions}>
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => invite(group)}>
-                <AppText color={theme.primary} style={{ fontWeight: '600' }}>
-                  {t('groupScreen.invite.button')}
-                </AppText>
-              </Pressable>
+              {editable ? (
+                <Pressable accessibilityRole="button" hitSlop={8} onPress={invite}>
+                  <AppText color={theme.primary} style={{ fontWeight: '600' }}>
+                    {t('groupScreen.invite.button')}
+                  </AppText>
+                </Pressable>
+              ) : null}
+              {/* Viewers still get the screen, for notifications, export, archive and leave. */}
               <Pressable
                 accessibilityRole="button"
                 hitSlop={8}
                 onPress={() => router.push({ pathname: '/group/[id]/edit', params: { id: group.id } })}>
                 <AppText color={theme.primary} style={{ fontWeight: '600' }}>
-                  {t('common.edit')}
+                  {editable ? t('common.edit') : t('readOnly.options')}
                 </AppText>
               </Pressable>
             </View>
           ),
         }}
       />
+      {inviteSheet.sheet}
       <View style={{ padding: Spacing.md, gap: Spacing.md }}>
+        {!editable ? (
+          <Card style={{ backgroundColor: theme.primarySoft }}>
+            <AppText>{t('readOnly.banner')}</AppText>
+          </Card>
+        ) : null}
         {group.archived ? (
           <Card style={{ ...styles.row, backgroundColor: theme.primarySoft }}>
             <AppText style={{ flex: 1 }}>{t('groupScreen.archived')}</AppText>
@@ -163,7 +195,9 @@ export default function GroupScreen() {
         <StatsView group={group} me={me} />
       )}
 
-      {isLoan ? (
+      {!editable ? (
+        <SafeAreaView edges={['bottom']} />
+      ) : isLoan ? (
         <SafeAreaView edges={['bottom']} style={{ padding: Spacing.md, flexDirection: 'row', gap: Spacing.sm }}>
           <View style={{ flex: 1 }}>
             <Button
@@ -376,9 +410,11 @@ function BalancesView({ group, me }: { group: Group; me?: string }) {
               <View style={{ flex: 1 }}>
                 <Button title={t('groupScreen.remind.button')} variant="secondary" onPress={() => remind(s.from, s.to, s.amount)} />
               </View>
-              <View style={{ flex: 1 }}>
-                <Button title={t('groupScreen.markPaid')} variant="secondary" onPress={() => void markPaid(s.from, s.to, s.amount)} />
-              </View>
+              {canEdit(group) ? (
+                <View style={{ flex: 1 }}>
+                  <Button title={t('groupScreen.markPaid')} variant="secondary" onPress={() => void markPaid(s.from, s.to, s.amount)} />
+                </View>
+              ) : null}
             </View>
           </Card>
         ))

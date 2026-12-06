@@ -61,6 +61,8 @@ type GroupsContextValue = {
   createGroup: (input: GroupInput) => Promise<string>;
   /** Joins a group with its invite code. Throws if the code is wrong. Returns the group id. */
   joinGroup: (code: string) => Promise<string>;
+  /** Both invite codes (editor and read-only). Only editors get them; throws otherwise or offline. */
+  getInviteCodes: (id: string) => Promise<{ editor: string; viewer: string }>;
   updateGroup: (id: string, input: GroupInput) => Promise<boolean>;
   leaveGroup: (id: string) => Promise<boolean>;
   /** Mutes or unmutes the group's push notifications (only for me). */
@@ -309,6 +311,15 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
       if (error || typeof data !== 'string') throw new Error('invalid code');
       await refresh();
       return data;
+    },
+
+    getInviteCodes: async (id) => {
+      const { data, error } = await supabase.rpc('get_invite_codes', { p_group_id: id }).single<{
+        invite_code: string;
+        viewer_invite_code: string;
+      }>();
+      if (error || !data) throw new Error('no invite codes');
+      return { editor: data.invite_code, viewer: data.viewer_invite_code };
     },
 
     updateGroup: (id, input) => {
