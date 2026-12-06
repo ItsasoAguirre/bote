@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card, Chip, Field, Input } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { groupCategories } from '@/lib/categories';
+import { replaceEmoji } from '@/lib/emoji';
 import type { Group } from '@/lib/types';
 import { useGroups } from '@/store/groups';
 
@@ -35,14 +36,22 @@ function NewCategoryForm({ group, onCreated }: { group: Group; onCreated?: (id: 
   return (
     <View style={{ gap: Spacing.sm }}>
       <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
-        <Input
-          value={emoji}
-          onChangeText={setEmoji}
-          placeholder="🙂"
-          maxLength={16}
-          accessibilityLabel={t('categories.emojiLabel')}
-          style={{ width: 64, textAlign: 'center', fontSize: 22 }}
-        />
+        <View>
+          {/* Placeholder drawn by hand: a TextInput placeholder can't grey out a color emoji. */}
+          {emoji === '' ? (
+            <View pointerEvents="none" style={styles.emojiHint}>
+              <AppText style={styles.emojiHintText}>🙂</AppText>
+            </View>
+          ) : null}
+          <Input
+            value={emoji}
+            // A single emoji: typing another one replaces it.
+            onChangeText={(text) => setEmoji(replaceEmoji(emoji, text))}
+            selectTextOnFocus
+            accessibilityLabel={t('categories.emojiLabel')}
+            style={{ width: 64, textAlign: 'center', fontSize: 22 }}
+          />
+        </View>
         <Input
           value={name}
           onChangeText={setName}
@@ -150,3 +159,9 @@ export function CategoryManager({ group }: { group: Group }) {
     </Field>
   );
 }
+
+const styles = StyleSheet.create({
+  // Over the emoji field, centered, faded and grey so it doesn't look like a chosen emoji.
+  emojiHint: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
+  emojiHintText: { fontSize: 22, opacity: 0.35, filter: 'grayscale(1)' },
+});

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Field, Input } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { replaceEmoji } from '@/lib/emoji';
 
 /**
  * Emoji chooser: a large preview, a grid of suggestions (all visible, no scrolling)
@@ -89,10 +90,13 @@ export function EmojiPicker({
 
       {typing ? (
         <Input
-          value={isCustom ? value : ''}
-          onChangeText={onChange}
+          // "Otro" clears a suggested emoji, so here the value is always the typed one. Typing an
+          // emoji that is also a suggestion keeps it in the field instead of emptying it.
+          value={value}
+          // A single emoji: typing another one replaces it.
+          onChangeText={(text) => onChange(replaceEmoji(value, text))}
           placeholder={t('emojiPicker.placeholder')}
-          maxLength={16}
+          selectTextOnFocus
           autoFocus
           accessibilityLabel={label}
           style={{ fontSize: 22 }}
