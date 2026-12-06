@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/ItsasoAguirre/bote/compare/v1.1.2...v1.2.0) (2026-12-06)
+
+
+### Novedades
+
+* **export:** pick the PDF period and show who owes whom ([9ba311e](https://github.com/ItsasoAguirre/bote/commit/9ba311ea765109aee546dccc2b65b8a4733d1c44))
+
+
+### Correcciones
+
+* **ui:** keep a single emoji in the category and group emoji fields ([#21](https://github.com/ItsasoAguirre/bote/issues/21)) ([d717dd5](https://github.com/ItsasoAguirre/bote/commit/d717dd5a0310925c607a4f7befb712e014506a91))
+
 ## [1.1.2](https://github.com/ItsasoAguirre/bote/compare/v1.1.1...v1.1.2) (2026-11-27)
 
 
