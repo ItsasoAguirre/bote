@@ -6,7 +6,6 @@
 ### Novedades
 
 * **export:** pick the PDF period and show who owes whom ([9ba311e](https://github.com/ItsasoAguirre/bote/commit/9ba311ea765109aee546dccc2b65b8a4733d1c44))
-* **pdf:** pick the period and show who owes whom ([f3f597a](https://github.com/ItsasoAguirre/bote/commit/f3f597a49bd820c7a33736299f87d8cb0479da40))
 
 
 ### Correcciones
