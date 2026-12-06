@@ -41,7 +41,7 @@ export function StatsView({ group, me }: { group: Group; me?: string }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [scope, setScope] = useState<Scope>('group');
-  const { exporting, run: exportPdf } = useExport(group);
+  const { exporting, exportPdf, sheet: exportSheet } = useExport(group);
   const memberId = scope === 'me' ? me : undefined;
   const money = (cents: number) => formatMoney(cents, group.currency);
 
@@ -68,8 +68,9 @@ export function StatsView({ group, me }: { group: Group; me?: string }) {
         title={exporting === 'pdf' ? t('statsView.generatingPdf') : t('statsView.exportPdf')}
         variant="secondary"
         disabled={exporting !== null}
-        onPress={() => void exportPdf('pdf')}
+        onPress={exportPdf}
       />
+      {exportSheet}
       {me ? (
         <Segmented
           options={[

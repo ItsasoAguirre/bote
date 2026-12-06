@@ -74,7 +74,7 @@
     "balance": "Saldoa",
     "settleUp": "Nola kitatu",
     "allSettled": "Dena kitatuta dago. Inork ez dio inori ezer zor.",
-    "settlement": "{{from}} → {{to}}: {{amount}}",
+    "settlement": "{{from}} → {{to}}: {{amount}} zor",
     "byCategory": "Gastua kategoriaka",
     "category": "Kategoria",
     "expenses": "Gastuak",
@@ -84,8 +84,12 @@
     "date": "Data",
     "title": "Kontzeptua",
     "who": "Nor",
-    "whoIncome": "Jasotzailea: {{name}} · Norentzat: {{names}}",
-    "whoExpense": "Ordaintzailea: {{payers}} · Norentzat: {{names}}",
-    "footer": "Bote aplikazioarekin sortua · {{date}}"
+    "footer": "Bote aplikazioarekin sortua · {{date}}",
+    "monthBalances": "Hilabeteko saldoak",
+    "monthBalancesHint": "Hilabete honetako mugimenduak bakarrik kontatzen dira.",
+    "settleUpAll": "Nola kitatu (talde osoa, gaur egun)",
+    "whoPaid": "Ordaindu du: {{list}}",
+    "whoReceived": "Jaso du: {{list}}",
+    "whoShares": "Bakoitzaren zatia: {{list}}"
   }
 }

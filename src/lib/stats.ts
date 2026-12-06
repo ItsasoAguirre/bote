@@ -82,11 +82,21 @@ export function expenseCount(group: Group, memberId?: string): number {
   return group.expenses.filter((e) => counted(e, memberId) > 0).length;
 }
 
-function monthKey(d: Date): string {
+/** Months ("2026-11") that have at least one movement, newest first. */
+export function movementMonths(group: Group): string[] {
+  return [...new Set(group.expenses.map((e) => monthKey(new Date(e.date))))].sort().reverse();
+}
+
+/** The group with only the movements of one month ("2026-11"). */
+export function groupInMonth(group: Group, month: string): Group {
+  return { ...group, expenses: group.expenses.filter((e) => monthKey(new Date(e.date)) === month) };
+}
+
+export function monthKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-function parseMonth(key: string): Date {
+export function parseMonth(key: string): Date {
   const [y, m] = key.split('-').map(Number);
   return new Date(y, m - 1, 1);
 }

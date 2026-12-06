@@ -3,8 +3,8 @@ import { currentLanguage, formatDate, t } from '@/i18n';
 import { computeBalances, computeSettlements, totalSpent } from './balances';
 import { findCategory, INCOME_CATEGORY, TRANSFER_CATEGORY } from './categories';
 import { formatMoney } from './money';
-import { expensePayments } from './split';
-import { categoryTotals, memberTotals, totalIncome } from './stats';
+import { expensePayments, expenseShares } from './split';
+import { categoryTotals, groupInMonth, memberTotals, parseMonth, totalIncome } from './stats';
 import type { Expense, Group } from './types';
 
 /**
@@ -24,32 +24,64 @@ export function escapeHtml(text: string): string {
 const day = (date: Date | string) => formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' });
 const long = (date: Date) => formatDate(date, { day: 'numeric', month: 'long', year: 'numeric' });
 
-export function buildSummaryHtml(group: Group, now = new Date()): string {
+/** "Enero de 2026" for "2026-01", capitalized (some languages write months in lowercase). */
+export function monthLabel(month: string): string {
+  const label = formatDate(parseMonth(month), { month: 'long', year: 'numeric' });
+  return label.charAt(0).toLocaleUpperCase() + label.slice(1);
+}
+
+/**
+ * The whole group or, with `month` ("2026-01"), only that month: its totals, categories,
+ * movements and what each member paid and consumed in it. How to settle up always uses the
+ * whole group, because that is what is really owed today.
+ */
+export function buildSummaryHtml(fullGroup: Group, now = new Date(), month?: string): string {
+  const group = month ? groupInMonth(fullGroup, month) : fullGroup;
   const e = escapeHtml;
   const money = (cents: number) => e(formatMoney(cents, group.currency));
   const nameOf = (id: string) => group.members.find((m) => m.id === id)?.name ?? '?';
-  const names = (ids: string[]) => ids.map((id) => e(nameOf(id))).join(', ');
 
   const spent = totalSpent(group);
   const income = totalIncome(group);
   const balances = computeBalances(group);
-  const settlements = computeSettlements(balances);
+  const settlements = computeSettlements(month ? computeBalances(fullGroup) : balances);
   const perMember = memberTotals(group);
   const categories = categoryTotals(group);
   const movements = [...group.expenses].sort((a, b) => a.date.localeCompare(b.date));
   const dates = movements.map((m) => new Date(m.date));
-  const period =
-    dates.length > 0 ? `${day(dates[0])} – ${day(dates[dates.length - 1])}` : t('summary.noMovementsPeriod');
+  const period = month
+    ? monthLabel(month)
+    : dates.length > 0
+      ? `${day(dates[0])} – ${day(dates[dates.length - 1])}`
+      : t('summary.noMovementsPeriod');
 
   const signed = (cents: number) =>
     cents > 0 ? `<span class="pos">+${money(cents)}</span>` : cents < 0 ? `<span class="neg">${money(cents)}</span>` : '0';
 
-  const who = (m: Expense) =>
-    m.kind === 'transfer'
-      ? `${e(nameOf(m.paidBy))} → ${e(nameOf(m.splitAmong[0]))}`
-      : m.kind === 'income'
-        ? t('summary.whoIncome', { name: e(nameOf(m.paidBy)), names: names(m.splitAmong) })
-        : t('summary.whoExpense', { payers: names(Object.keys(expensePayments(m))), names: names(m.splitAmong) });
+  const amounts = (byMember: Record<string, number>) =>
+    Object.entries(byMember)
+      .map(([id, cents]) => `${e(nameOf(id))} ${money(cents)}`)
+      .join(', ');
+  const owes = (s: { from: string; to: string; amount: number }) =>
+    t('summary.settlement', { from: e(nameOf(s.from)), amount: money(s.amount), to: e(nameOf(s.to)) });
+
+  /** Who paid (or received) how much, each one's part, and who owes whom because of this movement. */
+  const who = (m: Expense) => {
+    if (m.kind === 'transfer') return `${e(nameOf(m.paidBy))} → ${e(nameOf(m.splitAmong[0]))}`;
+    const payments = expensePayments(m);
+    const shares = expenseShares(m);
+    // Same rule as the group balances: an income is the mirror of an expense.
+    const sign = m.kind === 'income' ? -1 : 1;
+    const net: Record<string, number> = {};
+    for (const [id, cents] of Object.entries(payments)) net[id] = (net[id] ?? 0) + sign * cents;
+    for (const [id, cents] of Object.entries(shares)) net[id] = (net[id] ?? 0) - sign * cents;
+    const debts = computeSettlements(net);
+    return [
+      t(m.kind === 'income' ? 'summary.whoReceived' : 'summary.whoPaid', { list: amounts(payments) }),
+      t('summary.whoShares', { list: amounts(shares) }),
+      ...debts.map((d) => `<b>${owes(d)}</b>`),
+    ].join('<br />');
+  };
 
   const categoryOf = (m: Expense) => {
     const c =
@@ -72,7 +104,7 @@ export function buildSummaryHtml(group: Group, now = new Date()): string {
 <html lang="${currentLanguage()}">
 <head>
 <meta charset="utf-8" />
-<title>${e(group.name)}</title>
+<title>${e(month ? `${group.name} – ${monthLabel(month)}` : group.name)}</title>
 <style>
   @page { size: A4; margin: 16mm 14mm; }
   body { font-family: -apple-system, Roboto, "Segoe UI", sans-serif; color: #111418; font-size: 11pt; margin: 0; }
@@ -105,7 +137,8 @@ export function buildSummaryHtml(group: Group, now = new Date()): string {
     ${income > 0 ? `<div class="tile"><div class="label">${e(t('summary.income'))}</div><div class="value pos">+${money(income)}</div></div>` : ''}
   </div>
 
-  <h2>${e(t('summary.balances'))}</h2>
+  <h2>${e(t(month ? 'summary.monthBalances' : 'summary.balances'))}</h2>
+  ${month ? `<p class="muted">${e(t('summary.monthBalancesHint'))}</p>` : ''}
   <table>
     <tr><th>${e(t('summary.person'))}</th><th class="num">${e(t('summary.paid'))}</th><th class="num">${e(t('summary.share'))}</th><th class="num">${e(t('summary.balance'))}</th></tr>
     ${perMember
@@ -116,11 +149,11 @@ export function buildSummaryHtml(group: Group, now = new Date()): string {
       .join('\n    ')}
   </table>
 
-  <h2>${e(t('summary.settleUp'))}</h2>
+  <h2>${e(t(month ? 'summary.settleUpAll' : 'summary.settleUp'))}</h2>
   ${
     settlements.length === 0
       ? `<p>${e(t('summary.allSettled'))}</p>`
-      : `<ul>${settlements.map((s) => `<li>${t('summary.settlement', { from: e(nameOf(s.from)), amount: money(s.amount), to: e(nameOf(s.to)) })}</li>`).join('')}</ul>`
+      : `<ul>${settlements.map((s) => `<li>${owes(s)}</li>`).join('')}</ul>`
   }
 
   ${

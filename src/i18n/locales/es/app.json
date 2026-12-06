@@ -152,7 +152,10 @@
   "useExport": {
     "failedTitle": "No se ha podido exportar",
     "mobileOnly": "Exportar solo está disponible en la app del móvil.",
-    "failedMessage": "Inténtalo de nuevo. Si sigue fallando, reinicia la app."
+    "failedMessage": "Inténtalo de nuevo. Si sigue fallando, reinicia la app.",
+    "periodTitle": "¿Qué periodo quieres en el PDF?",
+    "periodMessage": "Puedes resumir todo el grupo o solo un mes.",
+    "wholeGroup": "Todo el grupo"
   },
   "groupsStore": {
     "saveFailedTitle": "No se ha podido guardar",
