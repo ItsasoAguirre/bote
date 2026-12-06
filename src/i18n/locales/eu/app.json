@@ -152,7 +152,10 @@
   "useExport": {
     "failedTitle": "Ezin izan da esportatu",
     "mobileOnly": "Esportatzea mugikorreko aplikazioan bakarrik dago erabilgarri.",
-    "failedMessage": "Saiatu berriro. Huts egiten jarraitzen badu, berrabiarazi aplikazioa."
+    "failedMessage": "Saiatu berriro. Huts egiten jarraitzen badu, berrabiarazi aplikazioa.",
+    "periodTitle": "Zein aldi nahi duzu PDFan?",
+    "periodMessage": "Talde osoa edo hilabete bakarra laburtu dezakezu.",
+    "wholeGroup": "Talde osoa"
   },
   "groupsStore": {
     "saveFailedTitle": "Ezin izan da gorde",

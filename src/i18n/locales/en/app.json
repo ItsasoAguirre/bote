@@ -152,7 +152,10 @@
   "useExport": {
     "failedTitle": "Couldn't export",
     "mobileOnly": "Export is only available in the mobile app.",
-    "failedMessage": "Please try again. If it keeps failing, restart the app."
+    "failedMessage": "Please try again. If it keeps failing, restart the app.",
+    "periodTitle": "Which period should the PDF cover?",
+    "periodMessage": "You can sum up the whole group or just one month.",
+    "wholeGroup": "Whole group"
   },
   "groupsStore": {
     "saveFailedTitle": "Couldn't save",

@@ -42,16 +42,25 @@ export async function shareBackup(group: Group): Promise<void> {
   await share(file.uri, 'application/json', t('exportFiles.backupDialogTitle', { name: group.name }), 'public.json');
 }
 
-/** Prints the group's summary to a PDF and opens the share sheet. */
-export async function shareSummaryPdf(group: Group): Promise<void> {
+/**
+ * Prints the group's summary to a PDF and opens the share sheet. With `month` ("2026-01"),
+ * only that month; otherwise the whole group.
+ */
+export async function shareSummaryPdf(group: Group, month?: string): Promise<void> {
+  const html = buildSummaryHtml(group, new Date(), month);
   if (Platform.OS === 'web') {
-    printHtmlOnWeb(buildSummaryHtml(group));
+    printHtmlOnWeb(html);
     return;
   }
   // A4 at 72 ppi (the default is US Letter).
-  const { uri } = await Print.printToFileAsync({ html: buildSummaryHtml(group), width: 595, height: 842 });
+  const { uri } = await Print.printToFileAsync({ html, width: 595, height: 842 });
   // Give it a readable name instead of the random one.
-  const pdf = cacheFile(backupFileName(group).replace(/^bote-/, `bote-${t('exportFiles.summaryFileWord')}-`).replace(/\.json$/, '.pdf'));
+  const pdf = cacheFile(
+    backupFileName(group)
+      .replace(/^bote-/, `bote-${t('exportFiles.summaryFileWord')}-`)
+      // A month's summary is named after the month instead of today's date.
+      .replace(month ? /-\d{4}-\d{2}-\d{2}\.json$/ : /\.json$/, month ? `-${month}.pdf` : '.pdf'),
+  );
   await new File(uri).move(pdf);
   await share(pdf.uri, 'application/pdf', t('exportFiles.summaryDialogTitle', { name: group.name }), 'com.adobe.pdf');
 }
