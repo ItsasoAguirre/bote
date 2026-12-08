@@ -19,6 +19,7 @@
       "noAmount": "Idatzi zenbateko bat.",
       "noPeople": "Aukeratu pertsona bat gutxienez.",
       "payersMismatch": "Bakoitzak ordaindutakoaren batura ez dator bat guztizkoarekin.",
+      "receiversMismatch": "Bakoitzak jasotakoaren batura ez dator bat guztizkoarekin.",
       "amountsMismatch": "Bakoitzaren zenbatekoen batura ez dator bat guztizkoarekin.",
       "noShares": "Jarri zati bat gutxienez."
     }
@@ -87,6 +88,8 @@
     "footer": "Bote aplikazioarekin sortua · {{date}}",
     "monthBalances": "Hilabeteko saldoak",
     "monthBalancesHint": "Hilabete honetako mugimenduak bakarrik kontatzen dira.",
+    "unrounded": "biribildu gabe: {{amount}}",
+    "roundingNote": "Zatiak biribildu gabe kalkulatzen dira, zentimo-frakzioekin. Saldoa behin bakarrik biribiltzen da zentimora, amaieran, saldo guztien batura zero izan dadin.",
     "settleUpAll": "Nola kitatu (talde osoa, gaur egun)",
     "whoPaid": "Ordaindu du: {{list}}",
     "whoReceived": "Jaso du: {{list}}",

@@ -19,6 +19,7 @@
       "noAmount": "Enter an amount.",
       "noPeople": "Choose at least one person.",
       "payersMismatch": "What each person paid doesn't add up to the total.",
+      "receiversMismatch": "What each person received doesn't add up to the total.",
       "amountsMismatch": "The individual amounts don't add up to the total.",
       "noShares": "Enter at least one share."
     }
@@ -87,6 +88,8 @@
     "footer": "Generated with Bote on {{date}}.",
     "monthBalances": "Balances this month",
     "monthBalancesHint": "Only this month’s transactions count.",
+    "unrounded": "unrounded: {{amount}}",
+    "roundingNote": "Parts are calculated without rounding, with fractions of a cent. The balance is rounded to the cent only once, at the end, so that all balances add up to zero.",
     "settleUpAll": "How to settle up (whole group, as of today)",
     "whoPaid": "Paid: {{list}}",
     "whoReceived": "Received: {{list}}",

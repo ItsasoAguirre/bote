@@ -17,6 +17,7 @@ import { computeBalances, computeSettlements, spentPerMember, totalSpent } from 
 import { findCategory, INCOME_CATEGORY, TRANSFER_CATEGORY } from '@/lib/categories';
 import { groupEmoji } from '@/lib/group-emoji';
 import { formatMoney } from '@/lib/money';
+import { joinNames } from '@/lib/names';
 import { expensePayments } from '@/lib/split';
 import { appEnv } from '@/lib/supabase';
 import { INVITE_HOST } from '@/config/environments';
@@ -25,11 +26,6 @@ import { canEdit, type Expense, type Group } from '@/lib/types';
 import { useGroup, useGroups, useMe } from '@/store/groups';
 
 type Tab = 'expenses' | 'balances' | 'stats';
-
-/** "Ana", "Ana y Ben", "Ana, Ben y Cris". */
-function joinNames(names: string[]): string {
-  return names.length <= 1 ? (names[0] ?? '') : t('groupScreen.andList', { list: names.slice(0, -1).join(', '), last: names[names.length - 1] });
-}
 
 /** Shares the editor or the read-only invite. The codes come from the server (editors only). */
 async function shareInvite(group: Group, kind: 'editor' | 'viewer', getInviteCodes: (id: string) => Promise<{ editor: string; viewer: string }>) {
@@ -237,11 +233,17 @@ function ExpensesList({ group }: { group: Group }) {
   const sorted = [...group.expenses].sort((a, b) => b.date.localeCompare(a.date));
 
   const paidBy = (names: string[]) => t('groupScreen.paidBy', { count: names.length, names: joinNames(names) });
+  const receivedBy = (receivers: string[], owners: string[]) =>
+    t('groupScreen.receivedBy', {
+      count: receivers.length,
+      receivers: joinNames(receivers),
+      names: joinNames(owners),
+    });
   const subtitle = (e: Expense) =>
     e.kind === 'transfer'
       ? `${nameOf(e.paidBy)} → ${nameOf(e.splitAmong[0])}`
       : e.kind === 'income'
-        ? t('groupScreen.receivedBy', { name: nameOf(e.paidBy), names: joinNames(e.splitAmong.map(nameOf)) })
+        ? receivedBy(Object.keys(expensePayments(e)).map(nameOf), e.splitAmong.map(nameOf))
         : paidBy(Object.keys(expensePayments(e)).map(nameOf));
 
   const emojiOf = (e: Expense) =>

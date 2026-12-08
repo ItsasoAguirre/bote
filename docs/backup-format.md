@@ -64,11 +64,11 @@ Las categorías **predefinidas** se referencian por un id fijo que no cambia nun
 | `kind` | `"expense"` \| `"income"` \| `"transfer"` | Ver tabla de tipos. |
 | `title` | texto (1–200) | Concepto. |
 | `amount` | entero > 0 | Importe **en céntimos**: `4550` = 45,50 €. |
-| `paidBy` | id de participante | Quién pagó (gasto), quién lo recibió (ingreso) o quién devuelve (reembolso). Con varios pagadores, el que más pagó. |
+| `paidBy` | id de participante | Quién pagó (gasto), quién lo recibió (ingreso) o quién devuelve (reembolso). Con varios pagadores (o varios receptores de un ingreso), el de mayor importe. |
 | `splitAmong` | lista de ids de participante | Para quién es: quienes comparten el gasto o el ingreso, o quien recibe el reembolso (uno solo). |
 | `splitMode` | `"equal"` \| `"shares"` \| `"amounts"` (opcional) | Cómo se reparte. Si falta, `"equal"`. |
 | `splitValues` | objeto `{ idParticipante: entero }` o `null` | Partes (`"shares"`) o céntimos de cada uno (`"amounts"`). `null` con `"equal"`. |
-| `payers` | objeto `{ idParticipante: céntimos }` o `null` | Solo si pagaron varios: cuánto pagó cada uno. `null` = `paidBy` pagó todo. |
+| `payers` | objeto `{ idParticipante: céntimos }` o `null` | Solo si pagaron varios (o, en un ingreso, lo recibieron varios): cuánto pagó o recibió cada uno. `null` = `paidBy` pagó o recibió todo. |
 | `date` | texto ISO 8601 | Fecha del movimiento. La app guarda las 12:00 hora local para que no cambie de día. |
 | `category` | texto o `null` | Id de categoría (predefinida o propia). `null` en reembolsos y sin categoría. |
 | `recurringId` | texto o `null` (opcional) | Si lo creó un pago recurrente, el `id` de esa regla. |
@@ -78,7 +78,7 @@ Tipos de movimiento:
 | `kind` | Qué es | `paidBy` | `splitAmong` |
 |---|---|---|---|
 | `expense` | Gasto compartido | Quién pagó | Entre quiénes se reparte |
-| `income` | Dinero que entra desde fuera (p. ej. un Bizum de alguien ajeno al grupo) | Quién lo recibió | De quiénes es ese dinero |
+| `income` | Dinero que entra desde fuera (p. ej. un Bizum de alguien ajeno al grupo) | Quién lo recibió (si fueron varios, el reparto va en `payers`) | De quiénes es ese dinero |
 | `transfer` | Reembolso entre dos personas | Quién devuelve | Quién recibe (una persona) |
 
 Reparto (`splitMode`):
