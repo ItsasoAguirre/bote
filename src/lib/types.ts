@@ -68,6 +68,14 @@ export type RecurringExpense = Omit<Expense, 'id' | 'date' | 'recurringId'> & {
 /** `expenses`: shared expenses (default). `loan`: a lender and borrowers who repay (lib/loan.ts). */
 export type GroupType = 'expenses' | 'loan';
 
+/** `editor`: can change everything. `viewer`: read-only (joined with the read-only link). */
+export type GroupRole = 'editor' | 'viewer';
+
+/** Whether I can change the group's data (expenses, members, categories, settings). */
+export function canEdit(group: Pick<Group, 'role'> | undefined): boolean {
+  return group?.role !== 'viewer';
+}
+
 export type Group = {
   id: string;
   name: string;
@@ -77,8 +85,8 @@ export type Group = {
   emoji?: string | null;
   /** ISO 4217 code, e.g. "EUR". */
   currency: string;
-  /** Code other people type to join the group. Missing until the server has created it. */
-  inviteCode?: string;
+  /** My role in this group. Missing in old caches: treat as `editor`. */
+  role?: GroupRole;
   /** Archived by me (per user): hidden from the main list. */
   archived?: boolean;
   /** I muted this group's push notifications (per user). */

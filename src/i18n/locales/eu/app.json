@@ -100,7 +100,12 @@
       "noCodeTitle": "Oraindik ez dago koderik",
       "noCodeMessage": "Konektatu internetera gonbidapen-kodea lortzeko.",
       "messageWithLink": "Batu «{{group}}» taldera Boten, gastuak elkarrekin apuntatzeko: {{link}}\n\nEdo ireki aplikazioa, sakatu «Batu kodearekin» eta idatzi: {{code}}",
-      "message": "Batu «{{group}}» taldera, gastuak elkarrekin apuntatzeko. Ireki aplikazioa, sakatu «Batu kodearekin» eta idatzi: {{code}}"
+      "message": "Batu «{{group}}» taldera, gastuak elkarrekin apuntatzeko. Ireki aplikazioa, sakatu «Batu kodearekin» eta idatzi: {{code}}",
+      "chooseTitle": "Zer sarbide mota eman nahi duzu?",
+      "asEditor": "Editatu dezake",
+      "asViewer": "Irakurtzeko soilik",
+      "viewerMessageWithLink": "Ikusi «{{group}}» taldeko gastuak Boten (irakurtzeko soilik): {{link}}\n\nEdo ireki aplikazioa, sakatu «Batu kodearekin» eta idatzi: {{code}}",
+      "viewerMessage": "Ikusi «{{group}}» taldeko gastuak (irakurtzeko soilik). Ireki aplikazioa, sakatu «Batu kodearekin» eta idatzi: {{code}}"
     },
     "archived": "🗄️ Talde artxibatua",
     "unarchive": "Desartxibatu",
@@ -160,5 +165,11 @@
   "groupsStore": {
     "saveFailedTitle": "Ezin izan da gorde",
     "saveFailedMessage": "Egiaztatu interneteko konexioa eta saiatu berriro."
+  },
+  "readOnly": {
+    "banner": "👀 Irakurtzeko soilik: gastuak eta saldoak ikus ditzakezu, baina ezin dituzu aldatu.",
+    "options": "Aukerak",
+    "optionsHint": "Talde honetan irakurtzeko sarbidea baino ez duzu.",
+    "expenseHint": "Irakurtzeko soilik: ezin duzu gastu hau aldatu."
   }
 }

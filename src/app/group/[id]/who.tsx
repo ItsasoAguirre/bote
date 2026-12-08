@@ -7,6 +7,7 @@ import { AppText, Avatar, Button, Card, Field, FormScreen, Input } from '@/compo
 import { Spacing } from '@/constants/theme';
 import { colorAt } from '@/lib/colors';
 import { useTheme } from '@/hooks/use-theme';
+import { canEdit } from '@/lib/types';
 import { useGroup, useGroups, useMe } from '@/store/groups';
 
 /** Lets the person using this device say which member of the group they are. */
@@ -77,16 +78,19 @@ export default function WhoAmIScreen() {
         })}
       </View>
 
-      <Field label={t('whoScreen.notListed')}>
-        <Input value={newName} onChangeText={setNewName} placeholder={t('whoScreen.namePlaceholder')} />
-        {nameTaken ? <AppText variant="caption">{t('whoScreen.nameTaken')}</AppText> : null}
-        <Button
-          title={saving ? t('whoScreen.adding') : t('whoScreen.addMe')}
-          variant="secondary"
-          onPress={addMyself}
-          disabled={!newName.trim() || nameTaken || saving}
-        />
-      </Field>
+      {/* Adding a member changes the group: editors only. */}
+      {canEdit(group) ? (
+        <Field label={t('whoScreen.notListed')}>
+          <Input value={newName} onChangeText={setNewName} placeholder={t('whoScreen.namePlaceholder')} />
+          {nameTaken ? <AppText variant="caption">{t('whoScreen.nameTaken')}</AppText> : null}
+          <Button
+            title={saving ? t('whoScreen.adding') : t('whoScreen.addMe')}
+            variant="secondary"
+            onPress={addMyself}
+            disabled={!newName.trim() || nameTaken || saving}
+          />
+        </Field>
+      ) : null}
     </FormScreen>
   );
 }

@@ -39,7 +39,10 @@ export function ExpenseForm({
   allowRepeat,
   onSubmit,
   onDelete,
+  readOnly,
 }: {
+  /** Shows the expense without letting it be changed (viewers). */
+  readOnly?: boolean;
   group: Group;
   /** Existing expense when editing. */
   expense?: Expense;
@@ -201,7 +204,7 @@ export function ExpenseForm({
   return (
     <FormScreen
       footer={
-        <>
+        readOnly ? undefined : <>
           {error ? (
             <AppText variant="caption" color={theme.negative} style={{ textAlign: 'center' }}>
               {error}
@@ -215,6 +218,9 @@ export function ExpenseForm({
           {onDelete ? <Button title={t('common.delete')} variant="danger" onPress={onDelete} /> : null}
         </>
       }>
+      {readOnly ? <AppText variant="caption">{t('readOnly.expenseHint')}</AppText> : null}
+      {/* Viewers can scroll but not touch the fields. */}
+      <View style={{ gap: Spacing.lg, pointerEvents: readOnly ? 'none' : 'auto' }}>
       <Segmented
         options={[
           { value: 'expense', label: t('expenseForm.kindExpense') },
@@ -315,6 +321,7 @@ export function ExpenseForm({
           />
         </>
       )}
+      </View>
     </FormScreen>
   );
 }

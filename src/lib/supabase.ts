@@ -7,7 +7,7 @@ import { AppState, Platform } from 'react-native';
 
 import { CLOUD, LOCAL_DEFAULT_KEY, parseAppEnv, type AppEnv } from '@/config/environments';
 
-import type { Category, Expense, Group, Member, RecurringExpense } from './types';
+import type { Category, Expense, Group, GroupRole, Member, RecurringExpense } from './types';
 
 /**
  * Which environment this build is (local / dev / prod). Read from EXPO_PUBLIC_APP_ENV, which is
@@ -87,19 +87,19 @@ type GroupRow = {
   type: 'expenses' | 'loan';
   emoji: string | null;
   currency: string;
-  invite_code: string;
   created_at: string;
   created_by: string | null;
   /** RLS only returns my own access row, so this has 0 or 1 items. */
-  group_access: { archived: boolean; muted: boolean; member_id: string | null }[];
+  group_access: { archived: boolean; muted: boolean; member_id: string | null; role: GroupRole }[];
   members: MemberRow[];
   categories: CategoryRow[];
   expenses: ExpenseRow[];
   recurring_expenses: RecurringRow[];
 };
 
+// Invite codes are not selected: they come from get_invite_codes(), which only answers editors.
 export const GROUP_SELECT =
-  'id, name, type, emoji, currency, invite_code, created_at, created_by, group_access(archived, muted, member_id), members(*), categories(*), expenses(*), recurring_expenses(*)';
+  'id, name, type, emoji, currency, created_at, created_by, group_access(archived, muted, member_id, role), members(*), categories(*), expenses(*), recurring_expenses(*)';
 
 export function rowToGroup(row: GroupRow): Group {
   return {
@@ -108,7 +108,7 @@ export function rowToGroup(row: GroupRow): Group {
     type: row.type,
     emoji: row.emoji,
     currency: row.currency,
-    inviteCode: row.invite_code,
+    role: row.group_access?.[0]?.role ?? 'editor',
     createdAt: row.created_at,
     createdBy: row.created_by,
     archived: row.group_access?.[0]?.archived ?? false,

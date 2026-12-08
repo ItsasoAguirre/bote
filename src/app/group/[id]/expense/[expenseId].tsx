@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { ExpenseForm } from '@/components/expense-form';
 import { useDeleteExpense } from '@/hooks/use-delete-expense';
+import { canEdit } from '@/lib/types';
 import { useGroup, useGroups } from '@/store/groups';
 
 export default function EditExpenseScreen() {
@@ -12,6 +13,10 @@ export default function EditExpenseScreen() {
   const expense = group?.expenses.find((e) => e.id === expenseId);
 
   if (!group || !expense) return null;
+
+  if (!canEdit(group)) {
+    return <ExpenseForm group={group} expense={expense} readOnly onSubmit={() => {}} />;
+  }
 
   return (
     <ExpenseForm
