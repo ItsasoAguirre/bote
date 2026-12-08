@@ -1,8 +1,8 @@
 import { currentLanguage, formatDate, t } from '@/i18n';
 
-import { computeBalances, computeSettlements, totalSpent } from './balances';
+import { computeBalances, computeExactBalances, computeSettlements, totalSpent } from './balances';
 import { findCategory, INCOME_CATEGORY, TRANSFER_CATEGORY } from './categories';
-import { formatMoney } from './money';
+import { formatExactMoney, formatMoney } from './money';
 import { expensePayments, expenseShares } from './split';
 import { categoryTotals, groupInMonth, memberTotals, parseMonth, totalIncome } from './stats';
 import type { Expense, Group } from './types';
@@ -44,6 +44,11 @@ export function buildSummaryHtml(fullGroup: Group, now = new Date(), month?: str
   const spent = totalSpent(group);
   const income = totalIncome(group);
   const balances = computeBalances(group);
+  // The real calculation: shares and balances before rounding, with fractions of a cent.
+  const exactMoney = (cents: number) => e(formatExactMoney(cents, group.currency));
+  const exactBalances = computeExactBalances(group);
+  const isRounded = (id: string) => Math.abs((exactBalances[id] ?? 0) - (balances[id] ?? 0)) > 1e-6;
+  const anyRounded = group.members.some((m) => isRounded(m.id));
   const settlements = computeSettlements(month ? computeBalances(fullGroup) : balances);
   const perMember = memberTotals(group);
   const categories = categoryTotals(group);
@@ -58,12 +63,20 @@ export function buildSummaryHtml(fullGroup: Group, now = new Date(), month?: str
   const signed = (cents: number) =>
     cents > 0 ? `<span class="pos">+${money(cents)}</span>` : cents < 0 ? `<span class="neg">${money(cents)}</span>` : '0';
 
+  const exactSigned = (cents: number) => (cents > 0 ? `+${exactMoney(cents)}` : exactMoney(cents));
+  /** The rounded balance and, when rounding changed it, the exact one underneath. */
+  const balanceCell = (id: string) =>
+    signed(balances[id] ?? 0) +
+    (isRounded(id)
+      ? `<br /><span class="muted small">${t('summary.unrounded', { amount: exactSigned(exactBalances[id] ?? 0) })}</span>`
+      : '');
+
   const amounts = (byMember: Record<string, number>) =>
     Object.entries(byMember)
-      .map(([id, cents]) => `${e(nameOf(id))} ${money(cents)}`)
+      .map(([id, cents]) => `${e(nameOf(id))} ${exactMoney(cents)}`)
       .join(', ');
   const owes = (s: { from: string; to: string; amount: number }) =>
-    t('summary.settlement', { from: e(nameOf(s.from)), amount: money(s.amount), to: e(nameOf(s.to)) });
+    t('summary.settlement', { from: e(nameOf(s.from)), amount: exactMoney(s.amount), to: e(nameOf(s.to)) });
 
   /** Who paid (or received) how much, each one's part, and who owes whom because of this movement. */
   const who = (m: Expense) => {
@@ -123,6 +136,7 @@ export function buildSummaryHtml(fullGroup: Group, now = new Date(), month?: str
   .pos { color: #2B8A3E; font-weight: 600; }
   .neg { color: #C92A2A; font-weight: 600; }
   .muted { color: #5F6670; }
+  .small { font-size: 8.5pt; font-weight: 400; }
   ul { margin: 0; padding-left: 16pt; }
   .foot { color: #5F6670; font-size: 8.5pt; margin-top: 18pt; }
 </style>
@@ -144,10 +158,11 @@ export function buildSummaryHtml(fullGroup: Group, now = new Date(), month?: str
     ${perMember
       .map(
         ({ member, paid, share }) =>
-          `<tr><td>${e(member.name)}</td><td class="num">${money(paid)}</td><td class="num">${money(share)}</td><td class="num">${signed(balances[member.id] ?? 0)}</td></tr>`,
+          `<tr><td>${e(member.name)}</td><td class="num">${money(paid)}</td><td class="num">${exactMoney(share)}</td><td class="num">${balanceCell(member.id)}</td></tr>`,
       )
       .join('\n    ')}
   </table>
+  ${anyRounded ? `<p class="muted small">${e(t('summary.roundingNote'))}</p>` : ''}
 
   <h2>${e(t(month ? 'summary.settleUpAll' : 'summary.settleUp'))}</h2>
   ${

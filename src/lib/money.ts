@@ -11,6 +11,26 @@ export function formatMoney(cents: number, currency: string): string {
 }
 
 /**
+ * Like formatMoney, but keeps fractions of a cent (up to 4 decimals) instead of rounding them:
+ * 387,5 cents → "3,875 €". Whole cents look the same as with formatMoney.
+ */
+export function formatExactMoney(cents: number, currency: string): string {
+  // Whole cents after cleaning floating-point noise: print them the usual way.
+  const rounded = Math.round(cents);
+  if (Math.abs(cents - rounded) < 1e-6) return formatMoney(rounded, currency);
+  try {
+    return new Intl.NumberFormat(intlLocale(), {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 4,
+    }).format(cents / 100);
+  } catch {
+    return `${(cents / 100).toFixed(4).replace(/0{1,2}$/, '')} ${currency}`;
+  }
+}
+
+/**
  * Turns what people type into a plain "1234.5" string. Accepts Spanish-style thousands:
  * "3.000" → "3000", "3.000,50" → "3000.50", "12,5" → "12.5", "12.50" → "12.50".
  * Spaces and currency symbols are ignored.
