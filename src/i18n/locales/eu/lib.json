@@ -19,6 +19,7 @@
       "noAmount": "Idatzi zenbateko bat.",
       "noPeople": "Aukeratu pertsona bat gutxienez.",
       "payersMismatch": "Bakoitzak ordaindutakoaren batura ez dator bat guztizkoarekin.",
+      "receiversMismatch": "Bakoitzak jasotakoaren batura ez dator bat guztizkoarekin.",
       "amountsMismatch": "Bakoitzaren zenbatekoen batura ez dator bat guztizkoarekin.",
       "noShares": "Jarri zati bat gutxienez."
     }

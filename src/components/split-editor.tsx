@@ -99,8 +99,7 @@ export function PayersEditor({
   amounts,
   onAmountChange,
   assigned,
-  label,
-  allowMulti = true,
+  income = false,
 }: {
   group: Group;
   /** Expense total in cents, or null while not typed. */
@@ -114,15 +113,13 @@ export function PayersEditor({
   onAmountChange: (id: string, text: string) => void;
   /** Sum of `amounts` in cents, or null if any is invalid. */
   assigned: number | null;
-  /** "Pagado por" for expenses, "Recibido por" for incomes. */
-  label?: string;
-  /** Offer "Pagaron varias personas" (not for incomes: one person receives the money). */
-  allowMulti?: boolean;
+  /** An income: the same editor, worded as who received the money instead of who paid. */
+  income?: boolean;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
   return (
-    <Field label={label ?? t('splitEditor.paidBy')}>
+    <Field label={t(income ? 'splitEditor.receivedBy' : 'splitEditor.paidBy')}>
       {multi ? (
         <View style={{ gap: Spacing.xs }}>
           {group.members.map((m) => (
@@ -130,7 +127,7 @@ export function PayersEditor({
               <AmountInput
                 value={amounts[m.id] ?? ''}
                 onChange={(v) => onAmountChange(m.id, v)}
-                label={t('splitEditor.paidByA11y', { name: m.name })}
+                label={t(income ? 'splitEditor.receivedByA11y' : 'splitEditor.paidByA11y', { name: m.name })}
               />
             </MemberLine>
           ))}
@@ -143,13 +140,13 @@ export function PayersEditor({
           ))}
         </View>
       )}
-      {allowMulti ? (
-        <Pressable accessibilityRole="button" onPress={() => onMultiChange(!multi)} hitSlop={8}>
-          <AppText color={theme.primary} style={{ fontWeight: '600' }}>
-            {multi ? t('splitEditor.onePayer') : t('splitEditor.severalPayers')}
-          </AppText>
-        </Pressable>
-      ) : null}
+      <Pressable accessibilityRole="button" onPress={() => onMultiChange(!multi)} hitSlop={8}>
+        <AppText color={theme.primary} style={{ fontWeight: '600' }}>
+          {multi
+            ? t(income ? 'splitEditor.oneReceiver' : 'splitEditor.onePayer')
+            : t(income ? 'splitEditor.severalReceivers' : 'splitEditor.severalPayers')}
+        </AppText>
+      </Pressable>
     </Field>
   );
 }

@@ -15,8 +15,9 @@ export type Category = {
 /**
  * `expense`: a shared cost paid by one or more members and split among `splitAmong`.
  * `transfer`: a reimbursement; `paidBy` gives money to the single member in `splitAmong`.
- * `income`: money coming into the group from outside. `paidBy` received it and it belongs to
- *   `splitAmong` (split like an expense), e.g. a Bizum Ana got that is for Beto.
+ * `income`: money coming into the group from outside. `paidBy` received it (or several members,
+ *   see `payers`) and it belongs to `splitAmong` (split like an expense), e.g. a Bizum Ana got
+ *   that is for Beto.
  *   It works like an expense with the opposite sign (see computeBalances), and is never counted
  *   as spending.
  */
@@ -36,14 +37,17 @@ export type Expense = {
   title: string;
   /** Amount in cents (integer) to avoid floating-point rounding errors. */
   amount: number;
-  /** Who paid; with several payers, the one who paid most (see `payers`). */
+  /** Who paid (or received, for an income); with several, the one with the largest amount (see `payers`). */
   paidBy: string;
   /** Members who take part in the expense (those with a share > 0). */
   splitAmong: string[];
   splitMode?: SplitMode;
   /** Weights (`shares`) or cents (`amounts`) per member. Unused for `equal`. */
   splitValues?: Record<string, number> | null;
-  /** Cents paid by each member when several paid. Null/missing: `paidBy` paid everything. */
+  /**
+   * Cents paid by each member when several paid (for an income: cents each one received).
+   * Null/missing: `paidBy` paid or received everything.
+   */
   payers?: Record<string, number> | null;
   /** ISO date string. */
   date: string;
