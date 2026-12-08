@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.0](https://github.com/ItsasoAguirre/bote/compare/v1.2.0...v1.3.0) (2026-12-08)
+
+
+### Novedades
+
+* **expenses:** split without rounding and round balances once ([#29](https://github.com/ItsasoAguirre/bote/issues/29)) ([94f6508](https://github.com/ItsasoAguirre/bote/commit/94f6508f89c6d3a2b3a2365c2ca3fffbb163a02c))
+* **groups:** add read-only members with a separate invite link ([#25](https://github.com/ItsasoAguirre/bote/issues/25)) ([467abc2](https://github.com/ItsasoAguirre/bote/commit/467abc2b35da5054d4351a1a96842a80bed54d3c))
+* **incomes:** allow an income to be received by several people ([#28](https://github.com/ItsasoAguirre/bote/issues/28)) ([32e14f8](https://github.com/ItsasoAguirre/bote/commit/32e14f81f49ec459b58217e8df0f76a16fa0ff8f))
+
 ## [1.2.0](https://github.com/ItsasoAguirre/bote/compare/v1.1.2...v1.2.0) (2026-12-06)
 
 
