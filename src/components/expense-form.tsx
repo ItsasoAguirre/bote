@@ -92,9 +92,10 @@ export function ExpenseForm({
 
   const amount = parseAmount(amountText);
   const isTransfer = kind === 'transfer';
-  // An income has one receiver (no "several paid") and is split among its owners like an expense.
+  // An income works like an expense: one or several members received it (as "payers") and it is
+  // split among its owners.
   const isIncome = kind === 'income';
-  const multiPayActive = multiPay && !isIncome;
+  const multiPayActive = multiPay && !isTransfer;
   // A transfer goes to exactly one person, who can't be the sender.
   const recipients = splitAmong.filter((id) => id !== paidBy).slice(0, 1);
 
@@ -157,7 +158,7 @@ export function ExpenseForm({
       : invalidTexts
         ? t('expenseForm.invalidAmounts')
         : payersOff
-          ? t('expenseForm.payersOff')
+          ? t(isIncome ? 'expenseForm.receiversOff' : 'expenseForm.payersOff')
           : validateExpense(draft);
   // With one payer chosen through the multi-payer view, it's simply a single payer.
   const canSubmit =
@@ -293,8 +294,7 @@ export function ExpenseForm({
           <PayersEditor
             group={group}
             total={amount}
-            label={isIncome ? t('expenseForm.receivedBy') : t('expenseForm.paidBy')}
-            allowMulti={!isIncome}
+            income={isIncome}
             multi={multiPayActive}
             onMultiChange={changeMultiPay}
             paidBy={paidBy}

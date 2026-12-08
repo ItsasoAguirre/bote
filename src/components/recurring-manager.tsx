@@ -5,8 +5,9 @@ import { AppText, Card, Field } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatMoney } from '@/lib/money';
+import { joinNames } from '@/lib/names';
 import { formatDateKey } from '@/lib/recurring';
-import type { Group } from '@/lib/types';
+import type { Group, RecurringExpense } from '@/lib/types';
 import { useGroups } from '@/store/groups';
 
 /** "Pagos recurrentes" in Editar grupo: list, pause/resume and delete monthly rules. */
@@ -16,6 +17,9 @@ export function RecurringManager({ group }: { group: Group }) {
   const { setRecurringActive, deleteRecurring } = useGroups();
   const rules = group.recurring ?? [];
   const nameOf = (id: string) => group.members.find((m) => m.id === id)?.name ?? '?';
+  /** Names of who pays (or receives, for an income): one member or the several in `payers`. */
+  const payersOf = (r: RecurringExpense) =>
+    (r.payers && Object.keys(r.payers).length > 0 ? Object.keys(r.payers) : [r.paidBy]).map(nameOf);
 
   const confirmDelete = (id: string, title: string) =>
     Alert.alert(
@@ -45,8 +49,8 @@ export function RecurringManager({ group }: { group: Group }) {
                 {r.kind === 'transfer'
                   ? `${nameOf(r.paidBy)} → ${nameOf(r.splitAmong[0])}`
                   : r.kind === 'income'
-                    ? t('recurringManager.receives', { name: nameOf(r.paidBy) })
-                    : t('recurringManager.pays', { name: nameOf(r.paidBy) })}{' '}
+                    ? t('recurringManager.receives', { count: payersOf(r).length, names: joinNames(payersOf(r)) })
+                    : t('recurringManager.pays', { count: payersOf(r).length, names: joinNames(payersOf(r)) })}{' '}
                 · {t('recurringManager.dayOfMonth', { day: r.dayOfMonth })}
               </AppText>
               {r.active ? (

@@ -19,6 +19,7 @@
       "noAmount": "Escribe un importe.",
       "noPeople": "Elige al menos una persona.",
       "payersMismatch": "Lo que pagó cada uno no suma el total.",
+      "receiversMismatch": "Lo que recibió cada uno no suma el total.",
       "amountsMismatch": "Los importes de cada uno no suman el total.",
       "noShares": "Pon al menos una parte."
     }

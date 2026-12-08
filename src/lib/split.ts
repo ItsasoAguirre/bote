@@ -66,7 +66,7 @@ export function validateExpense(e: Omit<Expense, 'id'>): string | null {
   if (!(e.amount > 0)) return t('split.errors.noAmount');
   if (e.splitAmong.length === 0) return t('split.errors.noPeople');
   if (e.payers && Object.keys(e.payers).length > 0 && sum(e.payers) !== e.amount) {
-    return t('split.errors.payersMismatch');
+    return t(e.kind === 'income' ? 'split.errors.receiversMismatch' : 'split.errors.payersMismatch');
   }
   const mode = e.splitMode ?? 'equal';
   if (mode === 'amounts' && sum(e.splitValues ?? {}) !== e.amount) {

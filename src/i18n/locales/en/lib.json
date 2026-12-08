@@ -19,6 +19,7 @@
       "noAmount": "Enter an amount.",
       "noPeople": "Choose at least one person.",
       "payersMismatch": "What each person paid doesn't add up to the total.",
+      "receiversMismatch": "What each person received doesn't add up to the total.",
       "amountsMismatch": "The individual amounts don't add up to the total.",
       "noShares": "Enter at least one share."
     }
