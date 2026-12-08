@@ -10,7 +10,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { centsToInput, parseAmount, parseOptionalAmount } from '@/lib/money';
 import { dateKey, formatDateKey, planRecurrence } from '@/lib/recurring';
-import { expenseShares, validateExpense } from '@/lib/split';
+import { expenseShares, expenseSharesInCents, validateExpense } from '@/lib/split';
 import type { Expense, ExpenseKind, Group, SplitMode } from '@/lib/types';
 import type { ExpenseInput } from '@/store/groups';
 
@@ -197,7 +197,7 @@ export function ExpenseForm({
 
   const changeMode = (mode: SplitMode) => {
     // Start "Importes" from the current split, so it already adds up and you only adjust.
-    if (mode === 'amounts' && amount !== null) setShareTexts(toTexts(expenseShares(draft as Expense)));
+    if (mode === 'amounts' && amount !== null) setShareTexts(toTexts(expenseSharesInCents(draft as Expense)));
     if (mode === 'equal' && participants.length > 0) setSplitAmong(participants);
     setSplitMode(mode);
   };

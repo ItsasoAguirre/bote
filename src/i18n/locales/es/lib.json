@@ -88,6 +88,8 @@
     "footer": "Generado con Bote el {{date}}.",
     "monthBalances": "Saldos del mes",
     "monthBalancesHint": "Solo cuentan los movimientos de este mes.",
+    "unrounded": "sin redondear: {{amount}}",
+    "roundingNote": "Las partes se calculan sin redondear, con fracciones de céntimo. El saldo se redondea al céntimo una sola vez, al final, de modo que todos los saldos sumen cero.",
     "settleUpAll": "Cómo saldar cuentas (todo el grupo, a día de hoy)",
     "whoPaid": "Pagó: {{list}}",
     "whoReceived": "Recibió: {{list}}",
