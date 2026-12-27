@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.4.0](https://github.com/ItsasoAguirre/bote/compare/v1.3.0...v1.4.0) (2026-12-27)
+
+
+### Novedades
+
+* **expenses:** add, edit and delete offline ([#32](https://github.com/ItsasoAguirre/bote/issues/32)) ([0bf21dd](https://github.com/ItsasoAguirre/bote/commit/0bf21dd2d327eb4d4f2da298017d77c6fca53798))
+* **groups:** add shared account groups ([#35](https://github.com/ItsasoAguirre/bote/issues/35)) ([4160706](https://github.com/ItsasoAguirre/bote/commit/4160706b05ab04c4a9d2e0e2ba8d367cd1195093))
+
+
+### Correcciones
+
+* **groups:** refresh the group list on notifications and reconnections ([#34](https://github.com/ItsasoAguirre/bote/issues/34)) ([8df1d2f](https://github.com/ItsasoAguirre/bote/commit/8df1d2f085b7ed0803a5ced298dbab0dbaf1a91d)), closes [#33](https://github.com/ItsasoAguirre/bote/issues/33)
+
 ## [1.3.0](https://github.com/ItsasoAguirre/bote/compare/v1.2.0...v1.3.0) (2026-12-08)
 
 
