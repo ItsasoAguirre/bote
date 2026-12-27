@@ -23,7 +23,7 @@ export default function NewGroupScreen() {
             // The loan is an expense paid by the lender and split among the borrowers.
             const borrowers = input.members.map((m) => m.id).filter((mid) => (loan.amounts[mid] ?? 0) > 0);
             const total = borrowers.reduce((s, mid) => s + loan.amounts[mid], 0);
-            await addExpense(id, {
+            addExpense(id, {
               kind: 'expense',
               title: t('newGroupScreen.loanTitle'),
               amount: total,

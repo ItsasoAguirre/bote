@@ -25,7 +25,9 @@
       "mobileOnly": "Inportatzea mugikorreko aplikazioan bakarrik dago erabilgarri.",
       "unreadable": "Ezin izan da fitxategia irakurri."
     },
-    "offline": "Konexiorik gabe: gordetako azken kopia ikusten ari zara. Aldaketek internet behar dute.",
+    "offline": "Konexiorik gabe: gordetako azken kopia ikusten ari zara. Gastuak gehitu, editatu eta ezaba ditzakezu: konexioa itzultzean bidaliko dira.",
+    "pending_one": "🕓 Aldaketa {{count}} bidaltzeke",
+    "pending_other": "🕓 {{count}} aldaketa bidaltzeke",
     "notConfigured": "Zerbitzaria (Supabase) konfiguratu gabe dago. Ikus supabase/README.md.",
     "allSettled": "Talde guztietan kitatuta zaude 🎉",
     "owedToMe": "Zor dizute",
@@ -130,6 +132,7 @@
     "paidBy_other": "Ordaintzaileak: {{names}}",
     "noExpenses": "Oraindik ez dago gasturik. Gehitu lehena.",
     "expenseHint": "Sakatu luze editatzeko, bikoizteko edo ezabatzeko",
+    "pending": "🕓 Bidaltzeke",
     "repaymentTo": "Itzulketa: {{name}}",
     "paymentRecorded": "Ordainketa erregistratuta: {{from}} → {{to}}",
     "undo": "Desegin",
@@ -165,7 +168,9 @@
   },
   "groupsStore": {
     "saveFailedTitle": "Ezin izan da gorde",
-    "saveFailedMessage": "Egiaztatu interneteko konexioa eta saiatu berriro."
+    "saveFailedMessage": "Egiaztatu interneteko konexioa eta saiatu berriro.",
+    "rejectedTitle": "Gorde gabeko aldaketak",
+    "rejectedMessage": "Zerbitzariak ez ditu aldaketa hauek onartu eta baztertu egin dira:\n\n{{titles}}\n\nBaliteke beste norbaitek gastua edo kide bat ezabatu izana, edo zuk taldea editatzeko baimenik ez izatea."
   },
   "readOnly": {
     "banner": "👀 Irakurtzeko soilik: gastuak eta saldoak ikus ditzakezu, baina ezin dituzu aldatu.",

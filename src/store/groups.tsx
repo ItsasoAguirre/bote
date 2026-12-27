@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -14,8 +15,10 @@ import { t } from '@/i18n';
 import { nextColor } from '@/lib/colors';
 import { planImport, type GroupBackup } from '@/lib/backup';
 import { newId } from '@/lib/id';
+import { applyChanges, createOutbox, type PendingChange } from '@/lib/outbox';
 import { registerForPushNotifications } from '@/lib/push';
 import { dateKey, planRecurrence, resumeDate } from '@/lib/recurring';
+import { sendChange, withTimeout } from '@/lib/send-change';
 import {
   categoryToRow,
   expenseToRow,
@@ -31,6 +34,10 @@ import type { Category, Expense, Group, GroupType, Member, RecurringExpense } fr
 
 /** Last data fetched from the server, so groups can be viewed offline. */
 const CACHE_KEY = `${storagePrefix}:cache:v2`;
+/** Changes to expenses not confirmed by the server yet (see lib/outbox.ts). */
+const OUTBOX_KEY = `${storagePrefix}:outbox:v1`;
+/** How often to try again while offline and with the app open. */
+const RETRY_MS = 15_000;
 /** Which member "I" am in each group, per device: { [groupId]: memberId }. */
 const ME_KEY = `${storagePrefix}:me:v1`;
 /** Data from the first, local-only version of the app. Uploaded once, then removed. */
@@ -54,8 +61,14 @@ type GroupsContextValue = {
   status: SyncStatus;
   /** This device's (anonymous) user id, once signed in. */
   userId: string | null;
+  /** Includes the pending changes. */
   groups: Group[];
+  /** How many changes are waiting to be sent. */
+  pendingCount: number;
+  /** Expenses with changes waiting to be sent. */
+  pendingExpenses: ReadonlySet<string>;
   me: Record<string, string>;
+  /** Sends the pending changes and gets the latest data. */
   refresh: () => Promise<void>;
   /** Creates the group on the server. Throws if it fails. Returns the new id. */
   createGroup: (input: GroupInput) => Promise<string>;
@@ -76,12 +89,13 @@ type GroupsContextValue = {
   addCategory: (groupId: string, input: Omit<Category, 'id'>) => Promise<string | null>;
   deleteCategory: (groupId: string, categoryId: string) => Promise<boolean>;
   setMe: (groupId: string, memberId: string) => void;
-  /** Returns the new expense id, or null if saving failed. */
-  addExpense: (groupId: string, input: ExpenseInput) => Promise<string | null>;
+  // Expenses, incomes and transfers also work offline: they are applied right away and sent when
+  // there is a connection.
+  addExpense: (groupId: string, input: ExpenseInput) => Expense;
   /** Puts back an expense that was just deleted (for "Deshacer"), keeping its id. */
-  restoreExpense: (groupId: string, expense: Expense) => Promise<boolean>;
-  updateExpense: (groupId: string, expenseId: string, input: ExpenseInput) => Promise<boolean>;
-  deleteExpense: (groupId: string, expenseId: string) => Promise<boolean>;
+  restoreExpense: (groupId: string, expense: Expense) => void;
+  updateExpense: (groupId: string, expenseId: string, input: ExpenseInput) => void;
+  deleteExpense: (groupId: string, expense: Expense) => void;
   /**
    * Repeats an expense every month on the day of its date. If that date is today or earlier,
    * the first expense is added now; the server creates the following ones.
@@ -118,9 +132,18 @@ async function sequence(...steps: (() => PromiseLike<Result>)[]): Promise<Result
   return { error: null };
 }
 
+const outbox = createOutbox({
+  read: async () => parse<PendingChange[]>(await AsyncStorage.getItem(OUTBOX_KEY), []),
+  write: (queue) => AsyncStorage.setItem(OUTBOX_KEY, JSON.stringify(queue)),
+  send: sendChange,
+});
+
 async function ensureSession(): Promise<boolean> {
-  const { data } = await supabase.auth.getSession();
+  const { data, error: sessionError } = await supabase.auth.getSession();
   if (data.session) return true;
+  // There is a session but it couldn't be renewed, usually for lack of connection. Signing in
+  // now would replace it with a new user, who has no access to any of the groups.
+  if (sessionError) return false;
   const { error } = await supabase.auth.signInAnonymously();
   return !error;
 }
@@ -157,7 +180,11 @@ async function migrateLegacy(): Promise<void> {
 }
 
 export function GroupsProvider({ children }: { children: ReactNode }) {
-  const [groups, setGroups] = useState<Group[]>([]);
+  /** What the server has, as far as we know. */
+  const [serverGroups, setServerGroups] = useState<Group[]>([]);
+  const [pending, setPending] = useState<PendingChange[]>([]);
+  const groups = useMemo(() => applyChanges(serverGroups, pending), [serverGroups, pending]);
+  const pendingExpenses = useMemo(() => new Set(pending.map((c) => c.expense.id)), [pending]);
   const [me, setMeMap] = useState<Record<string, string>>({});
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState<SyncStatus>(supabaseConfigured ? 'connecting' : 'not-configured');
@@ -166,42 +193,77 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
   /** "group:member" pairs already sent to the server, so each is sent once. */
   const sentMe = useRef(new Set<string>());
 
+  /** How many changes have been sent, to notice data requested before the last one. */
+  const sentCount = useRef(0);
+  const syncing = useRef<Promise<void> | null>(null);
+
   const refresh = useCallback(async () => {
     if (!supabaseConfigured) return;
-    const { data, error } = await supabase
-      .from('groups')
-      .select(GROUP_SELECT)
-      .order('created_at', { ascending: false });
+    const load = () =>
+      withTimeout(supabase.from('groups').select(GROUP_SELECT).order('created_at', { ascending: false }));
+    let sentBefore = sentCount.current;
+    let { data, error } = await load();
+    while (!error && sentBefore !== sentCount.current) {
+      sentBefore = sentCount.current;
+      ({ data, error } = await load());
+    }
     if (error || !data) {
       setStatus('offline');
       return;
     }
-    setGroups(data.map(rowToGroup));
+    setServerGroups(data.map(rowToGroup));
     setStatus('online');
   }, []);
 
-  const sync = useCallback(async () => {
-    if (!supabaseConfigured) return;
-    try {
-      if (!(await ensureSession())) {
+  /** Sends the pending changes. Returns false if some are still waiting for a connection. */
+  const sendPending = useCallback(async () => {
+    if (!supabaseConfigured) return false;
+    const finished = await outbox.flush({
+      onSent: (change) => {
+        sentCount.current += 1;
+        setServerGroups((gs) => applyChanges(gs, [change]));
+      },
+      onRejected: (changes) => {
+        const titles = [...new Set(changes.map((c) => `• ${c.expense.title}`))].join('\n');
+        Alert.alert(t('groupsStore.rejectedTitle'), t('groupsStore.rejectedMessage', { titles }));
+      },
+    });
+    if (!finished) setStatus('offline');
+    return finished;
+  }, []);
+
+  const sync = useCallback((): Promise<void> => {
+    const run = async () => {
+      if (!supabaseConfigured) return;
+      try {
+        if (!(await ensureSession())) {
+          setStatus('offline');
+          return;
+        }
+        const { data } = await supabase.auth.getSession();
+        setUserId(data.session?.user.id ?? null);
+        await migrateLegacy();
+        const finished = await sendPending();
+        await refresh();
+        if (!finished) setStatus('offline');
+      } catch {
         setStatus('offline');
-        return;
       }
-      const { data } = await supabase.auth.getSession();
-      setUserId(data.session?.user.id ?? null);
-      await migrateLegacy();
-      await refresh();
-    } catch {
-      setStatus('offline');
-    }
-  }, [refresh]);
+    };
+    syncing.current ??= run().finally(() => {
+      syncing.current = null;
+    });
+    return syncing.current;
+  }, [refresh, sendPending]);
+
+  useEffect(() => outbox.subscribe(setPending), []);
 
   // Load the offline cache first, then sync with the server.
   useEffect(() => {
-    AsyncStorage.multiGet([CACHE_KEY, ME_KEY])
-      .then(([[, cache], [, meRaw]]) => {
+    Promise.all([AsyncStorage.multiGet([CACHE_KEY, ME_KEY]), outbox.load()])
+      .then(([[[, cache], [, meRaw]]]) => {
         // Older caches have no categories field.
-        setGroups(parse<Group[]>(cache, []).map((g) => ({ ...g, categories: g.categories ?? [], recurring: g.recurring ?? [] })));
+        setServerGroups(parse<Group[]>(cache, []).map((g) => ({ ...g, categories: g.categories ?? [], recurring: g.recurring ?? [] })));
         setMeMap(parse<Record<string, string>>(meRaw, {}));
       })
       .catch(() => {})
@@ -218,6 +280,15 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.remove();
   }, [sync]);
+
+  // While offline, keep trying: nothing tells us when the connection is back.
+  useEffect(() => {
+    if (status !== 'offline') return;
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') void sync();
+    }, RETRY_MS);
+    return () => clearInterval(timer);
+  }, [status, sync]);
 
   // Live updates: any change on the server triggers a (debounced) refetch.
   useEffect(() => {
@@ -238,8 +309,8 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
   }, [userId, refresh]);
 
   useEffect(() => {
-    if (ready) AsyncStorage.setItem(CACHE_KEY, JSON.stringify(groups)).catch(() => {});
-  }, [groups, ready]);
+    if (ready) AsyncStorage.setItem(CACHE_KEY, JSON.stringify(serverGroups)).catch(() => {});
+  }, [serverGroups, ready]);
 
   // Once signed in, register this device for push notifications (asks for permission once).
   useEffect(() => {
@@ -260,10 +331,10 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
     }
   }, [groups, me, userId, status]);
 
-  /** Applies a change locally right away, then on the server. Rolls back if the server fails. */
+  /** For changes that need a connection: applied right away, and rolled back if the server fails. */
   const mutate = async (change: (gs: Group[]) => Group[], server: () => Promise<Result>) => {
-    const previous = groups;
-    setGroups(change);
+    const previous = serverGroups;
+    setServerGroups(change);
     let failed = false;
     try {
       failed = Boolean((await server()).error);
@@ -271,11 +342,17 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
       failed = true;
     }
     if (failed) {
-      setGroups(previous);
+      setServerGroups(previous);
       Alert.alert(t('groupsStore.saveFailedTitle'), t('groupsStore.saveFailedMessage'));
       void refresh();
     }
     return !failed;
+  };
+
+  /** For changes to expenses: applied right away, and sent now or when there is a connection. */
+  const enqueue = (type: PendingChange['type'], groupId: string, expense: Expense) => {
+    outbox.add({ id: newId(), type, groupId, expense });
+    void sendPending();
   };
 
   const mapGroup = (id: string, fn: (g: Group) => Group) => (gs: Group[]) =>
@@ -294,8 +371,10 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
     status,
     userId,
     groups,
+    pendingCount: pending.length,
+    pendingExpenses,
     me,
-    refresh,
+    refresh: sync,
     setMe,
 
     createGroup: async (input) => {
@@ -346,6 +425,7 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
         async () => {
           const result = await supabase.rpc('leave_group', { p_group_id: id });
           if (!result.error) {
+            outbox.dropGroup(id);
             setMeMap((prev) => {
               const { [id]: _removed, ...next } = prev;
               AsyncStorage.setItem(ME_KEY, JSON.stringify(next)).catch(() => {});
@@ -372,7 +452,11 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
     deleteGroup: (id) =>
       mutate(
         (gs) => gs.filter((g) => g.id !== id),
-        async () => supabase.rpc('delete_group', { p_group_id: id }),
+        async () => {
+          const result = await supabase.rpc('delete_group', { p_group_id: id });
+          if (!result.error) outbox.dropGroup(id);
+          return result;
+        },
       ),
 
     addMember: async (groupId, name) => {
@@ -414,11 +498,8 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
       );
       if (!ok) return false;
       if (!plan.createNow) return true;
-      const expense: Expense = { ...input, id: newId(), recurringId: rule.id };
-      return mutate(
-        mapGroup(groupId, (g) => ({ ...g, expenses: [expense, ...g.expenses] })),
-        async () => supabase.from('expenses').insert(expenseToRow(groupId, expense)),
-      );
+      enqueue('add', groupId, { ...input, id: newId(), recurringId: rule.id });
+      return true;
     },
 
     setRecurringActive: (groupId, id, active) => {
@@ -486,39 +567,17 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
       return id;
     },
 
-    addExpense: async (groupId, input) => {
+    addExpense: (groupId, input) => {
       const expense: Expense = { id: newId(), ...input };
-      const ok = await mutate(
-        mapGroup(groupId, (g) => ({ ...g, expenses: [expense, ...g.expenses] })),
-        async () => supabase.from('expenses').insert(expenseToRow(groupId, expense)),
-      );
-      return ok ? expense.id : null;
+      enqueue('add', groupId, expense);
+      return expense;
     },
 
-    restoreExpense: (groupId, expense) =>
-      mutate(
-        mapGroup(groupId, (g) => ({
-          ...g,
-          expenses: [expense, ...g.expenses.filter((e) => e.id !== expense.id)],
-        })),
-        // Upsert: safe even if the delete hasn't reached the server yet.
-        async () => supabase.from('expenses').upsert(expenseToRow(groupId, expense)),
-      ),
+    restoreExpense: (groupId, expense) => enqueue('add', groupId, expense),
 
-    updateExpense: (groupId, expenseId, input) => {
-      const expense: Expense = { id: expenseId, ...input };
-      const { id: _id, ...row } = expenseToRow(groupId, expense);
-      return mutate(
-        mapGroup(groupId, (g) => ({ ...g, expenses: g.expenses.map((e) => (e.id === expenseId ? expense : e)) })),
-        async () => supabase.from('expenses').update(row).eq('id', expenseId),
-      );
-    },
+    updateExpense: (groupId, expenseId, input) => enqueue('update', groupId, { id: expenseId, ...input }),
 
-    deleteExpense: (groupId, expenseId) =>
-      mutate(
-        mapGroup(groupId, (g) => ({ ...g, expenses: g.expenses.filter((e) => e.id !== expenseId) })),
-        async () => supabase.from('expenses').delete().eq('id', expenseId),
-      ),
+    deleteExpense: (groupId, expense) => enqueue('delete', groupId, expense),
   };
 
   return <GroupsContext.Provider value={value}>{children}</GroupsContext.Provider>;

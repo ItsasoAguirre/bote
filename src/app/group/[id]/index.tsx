@@ -229,6 +229,7 @@ function ExpensesList({ group }: { group: Group }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const actions = useExpenseActions(group);
+  const { status, pendingExpenses } = useGroups();
   const nameOf = (memberId: string) => group.members.find((m) => m.id === memberId)?.name ?? '?';
   const sorted = [...group.expenses].sort((a, b) => b.date.localeCompare(a.date));
 
@@ -291,6 +292,10 @@ function ExpensesList({ group }: { group: Group }) {
                   {item.recurringId ? '🔁 ' : ''}
                 {subtitle(item)} · {formatDate(item.date, { day: 'numeric', month: 'short' })}
                 </AppText>
+                {/* While online they are sent in a moment: showing it would only flicker. */}
+                {status !== 'online' && pendingExpenses.has(item.id) ? (
+                  <AppText variant="caption">{t('groupScreen.pending')}</AppText>
+                ) : null}
               </View>
               <AppText
                 style={{ fontWeight: '700' }}
@@ -322,8 +327,8 @@ function BalancesView({ group, me }: { group: Group; me?: string }) {
   const money = (cents: number) => formatMoney(cents, group.currency);
 
   // No confirmation dialog: the toast offers "Deshacer" instead.
-  const markPaid = async (from: string, to: string, amount: number) => {
-    const id = await addExpense(group.id, {
+  const markPaid = (from: string, to: string, amount: number) => {
+    const payment = addExpense(group.id, {
       kind: 'transfer',
       title: t('groupScreen.repaymentTo', { name: nameOf(to) }),
       amount,
@@ -331,13 +336,11 @@ function BalancesView({ group, me }: { group: Group; me?: string }) {
       splitAmong: [to],
       date: new Date().toISOString(),
     });
-    if (id) {
-      showToast({
-        message: t('groupScreen.paymentRecorded', { from: nameOf(from), to: nameOf(to) }),
-        actionLabel: t('groupScreen.undo'),
-        onAction: () => void deleteExpense(group.id, id),
-      });
-    }
+    showToast({
+      message: t('groupScreen.paymentRecorded', { from: nameOf(from), to: nameOf(to) }),
+      actionLabel: t('groupScreen.undo'),
+      onAction: () => deleteExpense(group.id, payment),
+    });
   };
 
   /** Opens the share sheet (WhatsApp, Telegram…) with a ready-made reminder message. */
@@ -414,7 +417,7 @@ function BalancesView({ group, me }: { group: Group; me?: string }) {
               </View>
               {canEdit(group) ? (
                 <View style={{ flex: 1 }}>
-                  <Button title={t('groupScreen.markPaid')} variant="secondary" onPress={() => void markPaid(s.from, s.to, s.amount)} />
+                  <Button title={t('groupScreen.markPaid')} variant="secondary" onPress={() => markPaid(s.from, s.to, s.amount)} />
                 </View>
               ) : null}
             </View>

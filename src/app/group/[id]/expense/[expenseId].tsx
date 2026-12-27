@@ -23,7 +23,7 @@ export default function EditExpenseScreen() {
       group={group}
       expense={expense}
       onSubmit={(input) => {
-        void updateExpense(group.id, expense.id, input);
+        updateExpense(group.id, expense.id, input);
         router.back();
       }}
       // No confirmation dialog: the toast offers "Deshacer" instead.
