@@ -93,7 +93,8 @@
     "loanExtensionTitle": "Loan extension",
     "duplicate": "Duplicate expense",
     "recordRepayment": "Record repayment",
-    "extendLoan": "Extend loan"
+    "extendLoan": "Extend loan",
+    "contribute": "Put in or take out money"
   },
   "groupScreen": {
     "andList": "{{list}} and {{last}}",
@@ -121,7 +122,8 @@
     "tabs": {
       "expenses": "Expenses",
       "balances": "Balances",
-      "stats": "Statistics"
+      "stats": "Statistics",
+      "account": "Account"
     },
     "extendLoan": "Extend loan",
     "recordRepayment": "Record repayment",
@@ -152,7 +154,8 @@
       "youOwe": " owe ",
       "owes": " owes "
     },
-    "markPaid": "Paid"
+    "markPaid": "Paid",
+    "contribute": "Put money in"
   },
   "useDeleteExpense": {
     "deleted": "“{{title}}” deleted",

@@ -51,7 +51,9 @@
       "participantNotInGroup": "{{what}}: the split includes someone who isn't in the group.",
       "unknownSplit": "{{what}}: unknown split.",
       "badSplit": "{{what}}: invalid split.",
-      "invalid": "{{what}}: {{problem}}"
+      "invalid": "{{what}}: {{problem}}",
+      "badDefaultSplit": "A member's default split isn't valid.",
+      "badPot": "The backup's shared account isn't valid."
     }
   },
   "exportFiles": {
@@ -93,6 +95,11 @@
     "settleUpAll": "How to settle up (whole group, as of today)",
     "whoPaid": "Paid: {{list}}",
     "whoReceived": "Received: {{list}}",
-    "whoShares": "Each one’s part: {{list}}"
+    "whoShares": "Each one’s part: {{list}}",
+    "inAccount": "Left in the account",
+    "putIn": "Put in",
+    "contribution": "Contribution",
+    "withdrawal": "Withdrawal",
+    "left": "Left"
   }
 }

@@ -20,7 +20,9 @@ App móvil para **repartir gastos en grupo**: viajes, pisos compartidos, cenas�
   por persona y por mes.
 - **Pagos recurrentes** mensuales (alquiler, suscripciones…), creados por el servidor.
 - **Préstamos**: quién presta, a quién, cuánto se ha devuelto y cuánto queda.
-- **Notificaciones push**: nuevo gasto, «te han pagado», ingresos para ti. Se pueden silenciar por grupo.
+- **Cuenta común**: varias personas meten dinero en una cuenta y los gastos salen de ahí. Aportaciones,
+  retiradas, reparto por defecto (p. ej. 50/25/25), cuánto queda y cuánto le queda a cada persona.
+- **Notificaciones push**: nuevo gasto, «te han pagado», ingresos para ti; en una cuenta común, todo el grupo se entera de cada movimiento. Se pueden silenciar por grupo.
 - **Exportar**: resumen en **PDF** y **copia de seguridad** que se puede volver a importar
   (formato en [`docs/backup-format.md`](docs/backup-format.md)).
 - **Idiomas**: castellano, inglés y euskera. Sigue el idioma del móvil o se elige en la app (🌐); las

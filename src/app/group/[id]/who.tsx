@@ -7,6 +7,7 @@ import { AppText, Avatar, Button, Card, Field, FormScreen, Input } from '@/compo
 import { Spacing } from '@/constants/theme';
 import { colorAt } from '@/lib/colors';
 import { useTheme } from '@/hooks/use-theme';
+import { people } from '@/lib/pot';
 import { canEdit } from '@/lib/types';
 import { useGroup, useGroups, useMe } from '@/store/groups';
 
@@ -46,7 +47,7 @@ export default function WhoAmIScreen() {
       </AppText>
 
       <View style={{ gap: Spacing.sm }}>
-        {group.members.map((m, i) => {
+        {people(group).map((m) => {
           const selected = m.id === current;
           return (
             <Pressable
@@ -63,7 +64,7 @@ export default function WhoAmIScreen() {
                   borderColor: selected ? theme.primary : theme.border,
                   borderWidth: selected ? 2 : undefined,
                 }}>
-                <Avatar name={m.name} color={colorAt(group.members, i)} />
+                <Avatar name={m.name} color={colorAt(group.members, group.members.indexOf(m))} />
                 <AppText variant="heading" style={{ flex: 1 }}>
                   {m.name}
                 </AppText>

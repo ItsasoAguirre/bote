@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useActionSheet } from '@/components/action-sheet';
 import { useExpenseActions } from '@/components/expense-actions';
 import { LoanSummaryCard } from '@/components/loan-summary';
+import { PotHeaderCard, PotPeople } from '@/components/pot-summary';
 import { StatsView } from '@/components/stats-view';
 import { useToast } from '@/components/toast';
 import { AppText, Avatar, Button, Card, Segmented } from '@/components/ui';
@@ -18,6 +19,7 @@ import { findCategory, INCOME_CATEGORY, TRANSFER_CATEGORY } from '@/lib/categori
 import { groupEmoji } from '@/lib/group-emoji';
 import { formatMoney } from '@/lib/money';
 import { joinNames } from '@/lib/names';
+import { POT_EMOJIS, potMovement } from '@/lib/pot';
 import { expensePayments } from '@/lib/split';
 import { appEnv } from '@/lib/supabase';
 import { INVITE_HOST } from '@/config/environments';
@@ -74,6 +76,7 @@ export default function GroupScreen() {
   if (!group) return null;
 
   const isLoan = group.type === 'loan';
+  const isPot = group.type === 'pot';
   const editable = canEdit(group);
   const invite = () =>
     inviteSheet.show({
@@ -143,7 +146,7 @@ export default function GroupScreen() {
           <LoanSummaryCard group={group} me={me} />
         ) : (
           <>
-            <Card style={{ flexDirection: 'row' }}>
+            {isPot ? <PotHeaderCard group={group} me={me} /> : <Card style={{ flexDirection: 'row' }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <AppText variant="caption">{t('groupScreen.totalSpent')}</AppText>
                 <AppText variant="heading">{money(totalSpent(group))}</AppText>
@@ -169,11 +172,11 @@ export default function GroupScreen() {
                   </AppText>
                 )}
               </Pressable>
-            </Card>
+            </Card>}
             <Segmented
               options={[
                 { value: 'expenses', label: t('groupScreen.tabs.expenses') },
-                { value: 'balances', label: t('groupScreen.tabs.balances') },
+                { value: 'balances', label: isPot ? t('groupScreen.tabs.account') : t('groupScreen.tabs.balances') },
                 { value: 'stats', label: t('groupScreen.tabs.stats') },
               ]}
               value={tab}
@@ -186,7 +189,7 @@ export default function GroupScreen() {
       {isLoan || tab === 'expenses' ? (
         <ExpensesList group={group} />
       ) : tab === 'balances' ? (
-        <BalancesView group={group} me={me} />
+        isPot ? <PotPeople group={group} me={me} /> : <BalancesView group={group} me={me} />
       ) : (
         <StatsView group={group} me={me} />
       )}
@@ -210,6 +213,24 @@ export default function GroupScreen() {
               onPress={() =>
                 router.push({ pathname: '/group/[id]/expense/new', params: { id: group.id, preset: 'repay' } })
               }
+            />
+          </View>
+        </SafeAreaView>
+      ) : isPot ? (
+        <SafeAreaView edges={['bottom']} style={{ padding: Spacing.md, flexDirection: 'row', gap: Spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <Button
+              title={t('groupScreen.contribute')}
+              variant="secondary"
+              onPress={() =>
+                router.push({ pathname: '/group/[id]/expense/new', params: { id: group.id, preset: 'contribute' } })
+              }
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button
+              title={t('groupScreen.addExpense')}
+              onPress={() => router.push({ pathname: '/group/[id]/expense/new', params: { id: group.id } })}
             />
           </View>
         </SafeAreaView>
@@ -247,12 +268,17 @@ function ExpensesList({ group }: { group: Group }) {
         ? receivedBy(Object.keys(expensePayments(e)).map(nameOf), e.splitAmong.map(nameOf))
         : paidBy(Object.keys(expensePayments(e)).map(nameOf));
 
-  const emojiOf = (e: Expense) =>
-    e.kind === 'transfer'
-      ? TRANSFER_CATEGORY.emoji
-      : e.kind === 'income' && !e.category
-        ? INCOME_CATEGORY.emoji
-        : findCategory(group, e.category).emoji;
+  const signOf = (e: Expense) => {
+    const movement = potMovement(group, e);
+    if (movement) return movement === 'contribution' ? '+' : '−';
+    return e.kind === 'income' ? '+' : '';
+  };
+  const emojiOf = (e: Expense) => {
+    const movement = potMovement(group, e);
+    if (movement) return POT_EMOJIS[movement];
+    if (e.kind === 'transfer') return TRANSFER_CATEGORY.emoji;
+    return e.kind === 'income' && !e.category ? INCOME_CATEGORY.emoji : findCategory(group, e.category).emoji;
+  };
 
   return (
     <>
@@ -263,7 +289,7 @@ function ExpensesList({ group }: { group: Group }) {
         contentContainerStyle={{ paddingHorizontal: Spacing.md, gap: Spacing.sm, flexGrow: 1 }}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <AppText variant="caption">{t('groupScreen.noExpenses')}</AppText>
+            <AppText variant="caption">{group.type === 'pot' ? t('potSummary.empty') : t('groupScreen.noExpenses')}</AppText>
           </View>
         }
         renderItem={({ item }) => (
@@ -300,9 +326,9 @@ function ExpensesList({ group }: { group: Group }) {
               <AppText
                 style={{ fontWeight: '700' }}
                 color={
-                  item.kind === 'transfer' ? theme.textSecondary : item.kind === 'income' ? theme.positive : theme.text
+                  signOf(item) === '+' ? theme.positive : item.kind === 'transfer' ? theme.textSecondary : theme.text
                 }>
-                {item.kind === 'income' ? '+' : ''}
+                {signOf(item)}
                 {formatMoney(item.amount, group.currency)}
               </AppText>
             </Card>

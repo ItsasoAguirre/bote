@@ -161,11 +161,13 @@ export type CurrencyTotals = { currency: string; owedToMe: number; iOwe: number 
 
 /**
  * What I'm owed and what I owe across all my groups, one entry per currency
- * (amounts in different currencies are never added together).
+ * (amounts in different currencies are never added together). Shared accounts don't count: what
+ * I have left there is my own money, not something others owe me.
  */
 export function balanceTotals(groups: Group[], me: Record<string, string>): CurrencyTotals[] {
   const totals = new Map<string, CurrencyTotals>();
   for (const g of groups) {
+    if (g.type === 'pot') continue;
     const b = myBalance(g, me[g.id]);
     if (b === undefined || b === 0) continue;
     const t = totals.get(g.currency) ?? { currency: g.currency, owedToMe: 0, iOwe: 0 };

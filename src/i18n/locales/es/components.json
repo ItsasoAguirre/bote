@@ -64,7 +64,18 @@
     "repeatNow": "Se apunta ahora y después el día {{day}} de cada mes.",
     "repeatLater": "Se apuntará el {{date}} y después el día {{day}} de cada mes.",
     "repeatShortMonths": "En los meses más cortos, el último día.",
-    "repeatAuto": "Se crea solo, aunque nadie abra la app. Puedes pausarlo o borrarlo en «Editar grupo»."
+    "repeatAuto": "Se crea solo, aunque nadie abra la app. Puedes pausarlo o borrarlo en «Editar grupo».",
+    "kindContribution": "Aportación",
+    "kindWithdrawal": "Retirada",
+    "contributionTitle": "Aportación de {{name}}",
+    "withdrawalTitle": "Retirada de {{name}}",
+    "contributionPlaceholder": "Aportación (opcional)",
+    "withdrawalPlaceholder": "Retirada (opcional)",
+    "contributionWho": "¿Quién mete dinero?",
+    "withdrawalWho": "¿Quién saca dinero?",
+    "contributionHelp": "Entra en la cuenta común y se suma a lo que le queda a esta persona.",
+    "withdrawalHelp": "Sale de la cuenta común para esta persona y se resta de lo que le queda. No cuenta como gasto.",
+    "outOfPocketHelp": "Pagado de su bolsillo: cuenta como dinero que ha puesto y no sale de la cuenta."
   },
   "groupActions": {
     "archived": "«{{name}}» archivado",
@@ -118,7 +129,14 @@
     "invalidAmount": "Hay algún importe no válido.",
     "totalLent": "Total prestado: {{amount}}",
     "saving": "Guardando…",
-    "leave": "Salir del grupo"
+    "leave": "Salir del grupo",
+    "typePot": "Cuenta común",
+    "typePotHelp": "Varias personas meten dinero en una cuenta y los gastos salen de ahí.",
+    "namePlaceholderPot": "Cuenta de casa",
+    "potName": "Cuenta común",
+    "defaultSplit": "¿Cómo se reparten los gastos?",
+    "defaultSplitHelp": "Es el reparto con el que empieza cada gasto nuevo; puedes cambiarlo en uno concreto. Quien tiene 2 partes paga el doble que quien tiene 1.",
+    "missingShares": "Pon al menos una parte a alguien (más abajo)."
   },
   "loanSummary": {
     "youLent": "Prestaste",
@@ -204,5 +222,18 @@
     "paid": "Pagó",
     "share": "Su parte",
     "byMonth": "Por mes"
+  },
+  "potSummary": {
+    "left": "Queda en la cuenta",
+    "overdrawn": "La cuenta está en negativo",
+    "youHave": "Te quedan {{amount}}",
+    "youOwe": "Te toca meter {{amount}}",
+    "empty": "Todavía no hay movimientos. Empieza metiendo dinero en la cuenta.",
+    "you": " (tú)",
+    "contributed": "Ha metido",
+    "spent": "Ha gastado",
+    "personLeft": "Le queda",
+    "personOwes": "Le toca meter",
+    "help": "Lo que le queda a cada persona suma lo que hay en la cuenta. «Ha metido» incluye lo que pagó de su bolsillo y ya descuenta lo que ha retirado."
   }
 }

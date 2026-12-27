@@ -7,7 +7,7 @@ import { AppState, Platform } from 'react-native';
 
 import { CLOUD, LOCAL_DEFAULT_KEY, parseAppEnv, type AppEnv } from '@/config/environments';
 
-import type { Category, Expense, Group, GroupRole, Member, RecurringExpense } from './types';
+import type { Category, Expense, Group, GroupRole, GroupType, Member, RecurringExpense } from './types';
 
 /**
  * Which environment this build is (local / dev / prod). Read from EXPO_PUBLIC_APP_ENV, which is
@@ -58,7 +58,7 @@ if (Platform.OS !== 'web') {
 
 // ─── Row types and mapping ────────────────────────────────────────────────
 
-type MemberRow = { id: string; group_id: string; name: string; position: number; color: string | null };
+type MemberRow = { id: string; group_id: string; name: string; position: number; color: string | null; is_pot: boolean; default_weight: number };
 type CategoryRow = { id: string; group_id: string; emoji: string; name: string; created_at?: string };
 type ExpenseRow = {
   id: string;
@@ -84,7 +84,7 @@ type RecurringRow = Omit<ExpenseRow, 'date' | 'recurring_id'> & {
 type GroupRow = {
   id: string;
   name: string;
-  type: 'expenses' | 'loan';
+  type: GroupType;
   emoji: string | null;
   currency: string;
   created_at: string;
@@ -116,7 +116,7 @@ export function rowToGroup(row: GroupRow): Group {
     serverMe: row.group_access?.[0]?.member_id ?? null,
     members: [...row.members]
       .sort((a, b) => a.position - b.position)
-      .map((m) => ({ id: m.id, name: m.name, color: m.color })),
+      .map((m) => ({ id: m.id, name: m.name, color: m.color, isPot: m.is_pot, defaultWeight: m.default_weight })),
     categories: [...(row.categories ?? [])]
       .sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? ''))
       .map((c) => ({ id: c.id, emoji: c.emoji, name: c.name })),
@@ -156,7 +156,16 @@ export function rowToGroup(row: GroupRow): Group {
 }
 
 export function memberToRow(groupId: string, m: Member, position: number): MemberRow {
-  return { id: m.id, group_id: groupId, name: m.name, position, color: m.color ?? null };
+  return { id: m.id, group_id: groupId, position, ...memberFields(m) };
+}
+
+/** A member as create_group() expects it. */
+export function memberToRpc(m: Member) {
+  return { id: m.id, ...memberFields(m) };
+}
+
+function memberFields(m: Member) {
+  return { name: m.name, color: m.color ?? null, is_pot: m.isPot ?? false, default_weight: m.defaultWeight ?? 1 };
 }
 
 export function categoryToRow(groupId: string, c: Category): CategoryRow {

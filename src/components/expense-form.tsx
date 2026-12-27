@@ -9,9 +9,10 @@ import { AppText, Button, Chip, Field, FormScreen, Input, Segmented } from '@/co
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { centsToInput, parseAmount, parseOptionalAmount } from '@/lib/money';
+import { defaultSplit, defaultWeight, people, potMovement, potOf, type PotMovement } from '@/lib/pot';
 import { dateKey, formatDateKey, planRecurrence } from '@/lib/recurring';
 import { expenseShares, expenseSharesInCents, validateExpense } from '@/lib/split';
-import type { Expense, ExpenseKind, Group, SplitMode } from '@/lib/types';
+import type { Expense, ExpenseKind, Group, Member, SplitMode } from '@/lib/types';
 import type { ExpenseInput } from '@/store/groups';
 
 /** Parses a text-per-member map into cents (zeros dropped). Null if any text is invalid. */
@@ -57,13 +58,21 @@ export function ExpenseForm({
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const allIds = group.members.map((m) => m.id);
-  const known = (id: string) => allIds.includes(id);
   const initial = expense ?? template;
+  // In a shared account group, money goes in, goes out or is spent. Anything else (an income or a
+  // transfer between two people, from a backup or an older app) keeps the ordinary form.
+  const pot: Member | undefined =
+    !initial || initial.kind === 'expense' || potMovement(group, initial) ? potOf(group) : undefined;
+  const allIds = group.members.map((m) => m.id);
+  /** Who expenses can be split among: the shared account never is. */
+  const sharers = pot ? people(group) : group.members;
+  const sharerIds = sharers.map((m) => m.id);
+  const known = (id: string) => sharerIds.includes(id);
   const initialIsExpense = initial?.kind !== 'transfer';
+  const split = pot ? defaultSplit(sharers) : { mode: 'equal' as const, splitAmong: allIds };
   const initialPayers =
     initialIsExpense && initial?.payers && Object.keys(initial.payers).length > 1 ? initial.payers : null;
-  const initialMode: SplitMode = (initialIsExpense && initial?.splitMode) || 'equal';
+  const initialMode: SplitMode = initial && initialIsExpense ? (initial.splitMode ?? 'equal') : split.mode;
 
   const [kind, setKind] = useState<ExpenseKind>(initial?.kind ?? 'expense');
   const [title, setTitle] = useState(initial?.title ?? '');
@@ -74,21 +83,33 @@ export function ExpenseForm({
   const [repeat, setRepeat] = useState(false);
 
   // Who paid
-  const [paidBy, setPaidBy] = useState(initial && known(initial.paidBy) ? initial.paidBy : (me ?? allIds[0]));
+  const [paidBy, setPaidBy] = useState(
+    initial && allIds.includes(initial.paidBy) && !(pot && !initialIsExpense) ? initial.paidBy : (pot?.id ?? me ?? allIds[0]),
+  );
   const [multiPay, setMultiPay] = useState(initialPayers !== null);
   const [payTexts, setPayTexts] = useState<Record<string, string>>(() => (initialPayers ? toTexts(initialPayers) : {}));
 
   // For whom. Members who left the group since the original expense are dropped.
   const [splitMode, setSplitMode] = useState<SplitMode>(initialMode);
-  const [splitAmong, setSplitAmong] = useState<string[]>(initial?.splitAmong.filter(known) ?? allIds);
+  const [splitAmong, setSplitAmong] = useState<string[]>(
+    initial && !(pot && !initialIsExpense) ? initial.splitAmong.filter(known) : split.splitAmong,
+  );
   const [weights, setWeights] = useState<Record<string, number>>(() =>
     initialMode === 'shares' && initial?.splitValues
-      ? Object.fromEntries(allIds.map((id) => [id, initial.splitValues?.[id] ?? 0]))
-      : Object.fromEntries(allIds.map((id) => [id, 1])),
+      ? Object.fromEntries(sharerIds.map((id) => [id, initial.splitValues?.[id] ?? 0]))
+      : Object.fromEntries(sharers.map((m) => [m.id, pot ? defaultWeight(m) : 1])),
   );
   const [shareTexts, setShareTexts] = useState<Record<string, string>>(() =>
     initialMode === 'amounts' && initial?.splitValues ? toTexts(initial.splitValues) : {},
   );
+
+  // Money put into or taken out of the shared account: by whom, and which of the two.
+  const [direction, setDirection] = useState<PotMovement>((initial && potMovement(group, initial)) || 'contribution');
+  const [person, setPerson] = useState(() => {
+    const from = initial && potMovement(group, initial);
+    const id = from === 'withdrawal' ? initial?.splitAmong[0] : from === 'contribution' ? initial?.paidBy : me;
+    return id && known(id) ? id : sharerIds[0];
+  });
 
   const amount = parseAmount(amountText);
   const isTransfer = kind === 'transfer';
@@ -101,7 +122,7 @@ export function ExpenseForm({
 
   // ── Build the expense from the form state ──
   const payCents = parseCentsMap(payTexts, allIds);
-  const shareCents = parseCentsMap(shareTexts, allIds);
+  const shareCents = parseCentsMap(shareTexts, sharerIds);
   const payers = multiPayActive ? payCents : null;
   const mainPayer =
     multiPayActive && payCents && Object.keys(payCents).length > 0
@@ -109,10 +130,10 @@ export function ExpenseForm({
       : paidBy;
   const participants =
     splitMode === 'equal'
-      ? allIds.filter((id) => splitAmong.includes(id))
+      ? sharerIds.filter((id) => splitAmong.includes(id))
       : splitMode === 'shares'
-        ? allIds.filter((id) => (weights[id] ?? 0) > 0)
-        : allIds.filter((id) => (shareCents?.[id] ?? 0) > 0);
+        ? sharerIds.filter((id) => (weights[id] ?? 0) > 0)
+        : sharerIds.filter((id) => (shareCents?.[id] ?? 0) > 0);
   const splitValues =
     splitMode === 'shares'
       ? Object.fromEntries(participants.map((id) => [id, weights[id]]))
@@ -120,14 +141,17 @@ export function ExpenseForm({
         ? (shareCents ?? {})
         : null;
 
+  const nameOf = (id: string) => group.members.find((m) => m.id === id)?.name ?? '';
+  const potTitle = (which: PotMovement, id: string) => t(`expenseForm.${which}Title`, { name: nameOf(id) });
+  const [from, to] = !pot ? [paidBy, recipients] : direction === 'contribution' ? [person, [pot.id]] : [pot.id, [person]];
+
   const draft: ExpenseInput = isTransfer
     ? {
         kind,
-        title: title.trim() ||
-          t('expenseForm.transferTitle', { name: group.members.find((m) => m.id === recipients[0])?.name ?? '' }),
+        title: title.trim() || (pot ? potTitle(direction, person) : t('expenseForm.transferTitle', { name: nameOf(to[0]) })),
         amount: amount ?? 0,
-        paidBy,
-        splitAmong: recipients,
+        paidBy: from,
+        splitAmong: to,
         date,
         category: null,
         splitMode: 'equal',
@@ -162,7 +186,7 @@ export function ExpenseForm({
           : validateExpense(draft);
   // With one payer chosen through the multi-payer view, it's simply a single payer.
   const canSubmit =
-    amount !== null && !error && (isTransfer ? recipients.length > 0 : title.trim().length > 0);
+    amount !== null && !error && (isTransfer ? to.length > 0 : title.trim().length > 0);
   const preview = amount !== null && !isTransfer && splitMode !== 'amounts' ? expenseShares(draft as Expense) : null;
 
   // ── Handlers ──
@@ -175,6 +199,13 @@ export function ExpenseForm({
     } else {
       setSplitAmong(allIds);
     }
+  };
+
+  /** Changes who or which way the money goes, keeping an automatic title up to date. */
+  const changePotMovement = (which: PotMovement, id: string) => {
+    if (title === potTitle(direction, person)) setTitle(potTitle(which, id));
+    setDirection(which);
+    setPerson(id);
   };
 
   const choosePayer = (id: string) => {
@@ -222,15 +253,30 @@ export function ExpenseForm({
       {readOnly ? <AppText variant="caption">{t('readOnly.expenseHint')}</AppText> : null}
       {/* Viewers can scroll but not touch the fields. */}
       <View style={{ gap: Spacing.lg, pointerEvents: readOnly ? 'none' : 'auto' }}>
-      <Segmented
-        options={[
-          { value: 'expense', label: t('expenseForm.kindExpense') },
-          { value: 'income', label: t('expenseForm.kindIncome') },
-          { value: 'transfer', label: t('expenseForm.kindTransfer') },
-        ]}
-        value={kind}
-        onChange={changeKind}
-      />
+      {pot ? (
+        <Segmented<'expense' | PotMovement>
+          options={[
+            { value: 'expense', label: t('expenseForm.kindExpense') },
+            { value: 'contribution', label: t('expenseForm.kindContribution') },
+            { value: 'withdrawal', label: t('expenseForm.kindWithdrawal') },
+          ]}
+          value={isTransfer ? direction : 'expense'}
+          onChange={(next) => {
+            setKind(next === 'expense' ? 'expense' : 'transfer');
+            if (next !== 'expense') changePotMovement(next, person);
+          }}
+        />
+      ) : (
+        <Segmented
+          options={[
+            { value: 'expense', label: t('expenseForm.kindExpense') },
+            { value: 'income', label: t('expenseForm.kindIncome') },
+            { value: 'transfer', label: t('expenseForm.kindTransfer') },
+          ]}
+          value={kind}
+          onChange={changeKind}
+        />
+      )}
 
       <Field label={t('expenseForm.titleLabel')}>
         <Input
@@ -238,7 +284,9 @@ export function ExpenseForm({
           onChangeText={setTitle}
           placeholder={
             isTransfer
-              ? t('expenseForm.titlePlaceholderTransfer')
+              ? pot
+                ? t(`expenseForm.${direction}Placeholder`)
+                : t('expenseForm.titlePlaceholderTransfer')
               : isIncome
                 ? t('expenseForm.titlePlaceholderIncome')
                 : t('expenseForm.titlePlaceholderExpense')
@@ -261,7 +309,21 @@ export function ExpenseForm({
 
       {allowRepeat ? <RepeatField date={date} repeat={repeat} onChange={setRepeat} /> : null}
 
-      {isTransfer ? (
+      {isTransfer && pot ? (
+        <Field label={t(`expenseForm.${direction}Who`)}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm }}>
+            {sharers.map((m) => (
+              <Chip
+                key={m.id}
+                label={m.name}
+                selected={person === m.id}
+                onPress={() => changePotMovement(direction, m.id)}
+              />
+            ))}
+          </View>
+          <AppText variant="caption">{t(`expenseForm.${direction}Help`)}</AppText>
+        </Field>
+      ) : isTransfer ? (
         <>
           <Field label={t('expenseForm.from')}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm }}>
@@ -292,7 +354,8 @@ export function ExpenseForm({
             <AppText variant="caption">{t('expenseForm.incomeHelp')}</AppText>
           ) : null}
           <PayersEditor
-            group={group}
+            // The shared account first: it's who usually pays.
+            group={pot ? { ...group, members: [pot, ...sharers] } : group}
             total={amount}
             income={isIncome}
             multi={multiPayActive}
@@ -303,8 +366,11 @@ export function ExpenseForm({
             onAmountChange={(id, text) => setPayTexts({ ...payTexts, [id]: text })}
             assigned={payCents ? sumValues(payCents) : null}
           />
+          {pot && mainPayer !== pot.id ? (
+            <AppText variant="caption">{t('expenseForm.outOfPocketHelp')}</AppText>
+          ) : null}
           <SplitEditor
-            group={group}
+            group={pot ? { ...group, members: sharers } : group}
             total={amount}
             mode={splitMode}
             onModeChange={changeMode}

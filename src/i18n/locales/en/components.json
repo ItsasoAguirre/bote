@@ -64,7 +64,18 @@
     "repeatNow": "It's added now and then on day {{day}} of every month.",
     "repeatLater": "It'll be added on {{date}} and then on day {{day}} of every month.",
     "repeatShortMonths": "In shorter months, on the last day.",
-    "repeatAuto": "It's created automatically, even if nobody opens the app. You can pause or delete it in “Edit group”."
+    "repeatAuto": "It's created automatically, even if nobody opens the app. You can pause or delete it in “Edit group”.",
+    "kindContribution": "Contribution",
+    "kindWithdrawal": "Withdrawal",
+    "contributionTitle": "Contribution from {{name}}",
+    "withdrawalTitle": "Withdrawal by {{name}}",
+    "contributionPlaceholder": "Contribution (optional)",
+    "withdrawalPlaceholder": "Withdrawal (optional)",
+    "contributionWho": "Who is putting money in?",
+    "withdrawalWho": "Who is taking money out?",
+    "contributionHelp": "It goes into the shared account and adds to what this person has left.",
+    "withdrawalHelp": "It leaves the shared account for this person and is taken from what they have left. It doesn't count as spending.",
+    "outOfPocketHelp": "Paid out of pocket: it counts as money they put in and doesn't leave the account."
   },
   "groupActions": {
     "archived": "“{{name}}” archived",
@@ -118,7 +129,14 @@
     "invalidAmount": "One of the amounts isn't valid.",
     "totalLent": "Total lent: {{amount}}",
     "saving": "Saving…",
-    "leave": "Leave group"
+    "leave": "Leave group",
+    "typePot": "Shared account",
+    "typePotHelp": "Several people put money into one account and expenses are paid from it.",
+    "namePlaceholderPot": "Household account",
+    "potName": "Shared account",
+    "defaultSplit": "How are expenses split?",
+    "defaultSplitHelp": "Every new expense starts with this split; you can change it for a particular one. Someone with 2 shares pays twice as much as someone with 1.",
+    "missingShares": "Give someone at least one share (below)."
   },
   "loanSummary": {
     "youLent": "You lent",
@@ -204,5 +222,18 @@
     "paid": "Paid",
     "share": "Share",
     "byMonth": "By month"
+  },
+  "potSummary": {
+    "left": "Left in the account",
+    "overdrawn": "The account is overdrawn",
+    "youHave": "You have {{amount}} left",
+    "youOwe": "You need to put in {{amount}}",
+    "empty": "Nothing here yet. Start by putting money into the account.",
+    "you": " (you)",
+    "contributed": "Put in",
+    "spent": "Spent",
+    "personLeft": "Left",
+    "personOwes": "Needs to put in",
+    "help": "What each person has left adds up to what is in the account. “Put in” includes what they paid out of pocket, minus what they took out."
   }
 }

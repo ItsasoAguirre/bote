@@ -204,7 +204,7 @@ export function Segmented<T extends string>({
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}
             style={[styles.segment, active && { backgroundColor: theme.card }]}>
-            <Text style={{ color: active ? theme.text : theme.textSecondary, fontWeight: '600' }}>
+            <Text style={{ color: active ? theme.text : theme.textSecondary, fontWeight: '600', textAlign: 'center' }}>
               {o.label}
             </Text>
           </Pressable>

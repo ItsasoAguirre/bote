@@ -4,16 +4,26 @@ import { Alert, Pressable, View } from 'react-native';
 
 import { ColorPicker } from '@/components/color-picker';
 import { EmojiPicker } from '@/components/emoji-picker';
+import { ShareStepper } from '@/components/split-editor';
 import { AppText, Avatar, Button, Chip, Field, FormScreen, Input, Segmented } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { memberIsUsed } from '@/lib/balances';
 import { colorAt, nextColor } from '@/lib/colors';
-import { DEFAULT_GROUP_EMOJI, GROUP_EMOJI_SUGGESTIONS, LOAN_EMOJI } from '@/lib/group-emoji';
+import { DEFAULT_GROUP_EMOJI, GROUP_EMOJI_SUGGESTIONS, LOAN_EMOJI, POT_EMOJI } from '@/lib/group-emoji';
 import { newId } from '@/lib/id';
 import { CURRENCIES, formatMoney, parseOptionalAmount } from '@/lib/money';
+import { defaultWeight, people, potOf } from '@/lib/pot';
 import type { Group, GroupType, Member } from '@/lib/types';
 import type { GroupInput } from '@/store/groups';
+
+const TYPE_EMOJI: Record<GroupType, string> = {
+  expenses: GROUP_EMOJI_SUGGESTIONS[0],
+  loan: LOAN_EMOJI,
+  pot: POT_EMOJI,
+};
+/** The shared account is grey, so it isn't mistaken for a person. */
+const POT_COLOR = '#495057';
 
 /** Initial loan of a new loan group. */
 export type LoanSetup = { lender: string; amounts: Record<string, number> };
@@ -42,7 +52,8 @@ export function GroupForm({
   const [name, setName] = useState(group?.name ?? '');
   const [emoji, setEmoji] = useState(group ? (group.emoji ?? '') : GROUP_EMOJI_SUGGESTIONS[0]);
   const [currency, setCurrency] = useState(group?.currency ?? 'EUR');
-  const [members, setMembers] = useState<Member[]>(group?.members ?? []);
+  // Only people: the shared account of a `pot` group is added back when saving.
+  const [members, setMembers] = useState<Member[]>(group ? people(group) : []);
   const [newMember, setNewMember] = useState('');
   /** Member whose color palette is open. */
   const [colorFor, setColorFor] = useState<string | null>(null);
@@ -52,6 +63,8 @@ export function GroupForm({
   const [loanTexts, setLoanTexts] = useState<Record<string, string>>({});
   const isLoan = type === 'loan';
   const creatingLoan = !group && isLoan;
+  const isPot = type === 'pot';
+  const totalWeight = members.reduce((sum, m) => sum + defaultWeight(m), 0);
 
   const lenderId = lender && members.some((m) => m.id === lender) ? lender : null;
   const borrowers = members.filter((m) => m.id !== lenderId);
@@ -70,8 +83,7 @@ export function GroupForm({
   const changeType = (next: GroupType) => {
     setType(next);
     // Swap the default emoji to match, unless the user picked another one.
-    if (next === 'loan' && emoji === GROUP_EMOJI_SUGGESTIONS[0]) setEmoji(LOAN_EMOJI);
-    if (next === 'expenses' && emoji === LOAN_EMOJI) setEmoji(GROUP_EMOJI_SUGGESTIONS[0]);
+    if (emoji === TYPE_EMOJI[type]) setEmoji(TYPE_EMOJI[next]);
   };
 
   const addMember = () => {
@@ -96,8 +108,15 @@ export function GroupForm({
   const renameMember = (id: string, value: string) =>
     setMembers(members.map((m) => (m.id === id ? { ...m, name: value } : m)));
 
+  const reweighMember = (id: string, weight: number) =>
+    setMembers(members.map((m) => (m.id === id ? { ...m, defaultWeight: weight } : m)));
+
   const recolorMember = (id: string, color: string) =>
     setMembers(members.map((m) => (m.id === id ? { ...m, color } : m)));
+
+  /** The existing shared account, or a new one when creating the group. */
+  const account = (): Member =>
+    (group && potOf(group)) ?? { id: newId(), name: t('groupForm.potName'), color: POT_COLOR, isPot: true };
 
   /** What's still missing, shown above the button so it's clear why it's disabled. */
   const missing = !name.trim()
@@ -108,6 +127,8 @@ export function GroupForm({
         : t('groupForm.twoMembers')
       : !members.every((m) => m.name.trim())
         ? t('groupForm.unnamedMember')
+        : isPot && totalWeight === 0
+          ? t('groupForm.missingShares')
         : creatingLoan && !lenderId
           ? t('groupForm.chooseLender')
           : creatingLoan && loanCents === null
@@ -126,6 +147,7 @@ export function GroupForm({
             options={[
               { value: 'expenses', label: t('groupForm.typeExpenses') },
               { value: 'loan', label: t('groupForm.typeLoan') },
+              { value: 'pot', label: t('groupForm.typePot') },
             ]}
             value={type}
             onChange={changeType}
@@ -133,6 +155,8 @@ export function GroupForm({
           <AppText variant="caption">
             {isLoan
               ? t('groupForm.typeLoanHelp')
+              : isPot
+                ? t('groupForm.typePotHelp')
               : t('groupForm.typeExpensesHelp')}
           </AppText>
         </Field>
@@ -153,7 +177,7 @@ export function GroupForm({
   const nameBlock = (
     <>
       <Field label={t('groupForm.nameLabel')}>
-        <Input value={name} onChangeText={setName} placeholder={isLoan ? t('groupForm.namePlaceholderLoan') : t('groupForm.namePlaceholder')} />
+        <Input value={name} onChangeText={setName} placeholder={isLoan ? t('groupForm.namePlaceholderLoan') : isPot ? t('groupForm.namePlaceholderPot') : t('groupForm.namePlaceholder')} />
       </Field>
     </>
   );
@@ -232,6 +256,24 @@ export function GroupForm({
       </Field>
     </>
   );
+  const potBlock =
+    isPot && members.length > 0 ? (
+      <Field label={t('groupForm.defaultSplit')}>
+        <AppText variant="caption">{t('groupForm.defaultSplitHelp')}</AppText>
+        {members.map((m, i) => (
+          <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, minHeight: 44 }}>
+            <Avatar name={m.name} color={colorAt(members, i)} size={30} />
+            <AppText style={{ flex: 1 }} numberOfLines={1}>
+              {m.name}
+            </AppText>
+            <ShareStepper name={m.name} weight={defaultWeight(m)} onChange={(w) => reweighMember(m.id, w)} />
+            <AppText variant="caption" style={{ minWidth: 48, textAlign: 'right' }}>
+              {totalWeight > 0 ? `${Math.round((defaultWeight(m) / totalWeight) * 100)} %` : '—'}
+            </AppText>
+          </View>
+        ))}
+      </Field>
+    ) : null;
   const loanBlock = (
     <>
       {creatingLoan ? (
@@ -306,7 +348,10 @@ export function GroupForm({
                   emoji: emoji.trim() || null,
                   currency,
                   // Save the visible color for everyone, so colors don't shift if someone is removed.
-                  members: members.map((m, i) => ({ ...m, name: m.name.trim(), color: colorAt(members, i) })),
+                  members: [
+                    ...members.map((m, i) => ({ ...m, name: m.name.trim(), color: colorAt(members, i) })),
+                    ...(isPot ? [account()] : []),
+                  ],
                   // The type is only sent when creating (it can't change afterwards).
                   ...(group ? {} : { type }),
                 },
@@ -322,6 +367,7 @@ export function GroupForm({
       {nameBlock}
       {currencyBlock}
       {membersBlock}
+      {potBlock}
       {loanBlock}
       {extra}
     </FormScreen>

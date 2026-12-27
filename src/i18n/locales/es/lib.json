@@ -51,7 +51,9 @@
       "participantNotInGroup": "{{what}}: el reparto incluye a alguien que no está en el grupo.",
       "unknownSplit": "{{what}}: reparto desconocido.",
       "badSplit": "{{what}}: reparto no válido.",
-      "invalid": "{{what}}: {{problem}}"
+      "invalid": "{{what}}: {{problem}}",
+      "badDefaultSplit": "El reparto por defecto de algún participante no es válido.",
+      "badPot": "La cuenta común de la copia no es válida."
     }
   },
   "exportFiles": {
@@ -93,6 +95,11 @@
     "settleUpAll": "Cómo saldar cuentas (todo el grupo, a día de hoy)",
     "whoPaid": "Pagó: {{list}}",
     "whoReceived": "Recibió: {{list}}",
-    "whoShares": "Parte de cada uno: {{list}}"
+    "whoShares": "Parte de cada uno: {{list}}",
+    "inAccount": "Queda en la cuenta",
+    "putIn": "Ha metido",
+    "contribution": "Aportación",
+    "withdrawal": "Retirada",
+    "left": "Le queda"
   }
 }
