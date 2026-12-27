@@ -149,6 +149,13 @@ npm run typecheck
 npm test
 ```
 
+Si el cambio se ve en la app, el pull request **lleva siempre capturas** de las pantallas afectadas, en
+tamaño de móvil y con datos de prueba (nunca reales). Las imágenes no se quedan en `develop`:
+
+1. Un commit las añade en `docs/pr-<número>/` y el siguiente las borra (con el squash no queda rastro).
+2. En la descripción se enlazan por el commit que las añadió:
+   `https://raw.githubusercontent.com/ItsasoAguirre/bote/<sha>/docs/pr-<número>/<imagen>.jpg`.
+
 Si el cambio toca la base de datos: una migración **nueva** en `supabase/migrations/` (nunca editar las
 ya aplicadas) y comprobar con `supabase/checks/schema_fingerprint.sql` que dev y prod quedan iguales
 tras aplicarla en los dos. Ver [`supabase/README.md`](supabase/README.md).

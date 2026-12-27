@@ -3,6 +3,10 @@ export type Member = {
   name: string;
   /** Hex color like "#3B5BDB". If missing, one is picked from the palette by position. */
   color?: string | null;
+  /** The shared account of a `pot` group: not a person (see lib/pot.ts). */
+  isPot?: boolean;
+  /** `pot` groups: weight in new expenses (2 counts double, 0 is left out). Missing: 1. */
+  defaultWeight?: number;
 };
 
 /** Built-in categories have fixed ids ("food"…); custom ones are per group, with generated ids. */
@@ -69,8 +73,11 @@ export type RecurringExpense = Omit<Expense, 'id' | 'date' | 'recurringId'> & {
   lastError?: string | null;
 };
 
-/** `expenses`: shared expenses (default). `loan`: a lender and borrowers who repay (lib/loan.ts). */
-export type GroupType = 'expenses' | 'loan';
+/**
+ * `expenses`: shared expenses (default). `loan`: a lender and borrowers who repay (lib/loan.ts).
+ * `pot`: a shared account people put money into and expenses are paid from (lib/pot.ts).
+ */
+export type GroupType = 'expenses' | 'loan' | 'pot';
 
 /** `editor`: can change everything. `viewer`: read-only (joined with the read-only link). */
 export type GroupRole = 'editor' | 'viewer';

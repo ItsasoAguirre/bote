@@ -93,7 +93,8 @@
     "loanExtensionTitle": "Maileguaren handitzea",
     "duplicate": "Bikoiztu gastua",
     "recordRepayment": "Erregistratu itzulketa",
-    "extendLoan": "Handitu mailegua"
+    "extendLoan": "Handitu mailegua",
+    "contribute": "Dirua sartu edo atera"
   },
   "groupScreen": {
     "andList": "{{list}} eta {{last}}",
@@ -121,7 +122,8 @@
     "tabs": {
       "expenses": "Gastuak",
       "balances": "Saldoak",
-      "stats": "Estatistikak"
+      "stats": "Estatistikak",
+      "account": "Kontua"
     },
     "extendLoan": "Handitu mailegua",
     "recordRepayment": "Erregistratu itzulketa",
@@ -152,7 +154,8 @@
       "youOwe": " → ",
       "owes": " → "
     },
-    "markPaid": "Ordainduta"
+    "markPaid": "Ordainduta",
+    "contribute": "Dirua sartu"
   },
   "useDeleteExpense": {
     "deleted": "«{{title}}» ezabatuta",

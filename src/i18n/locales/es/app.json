@@ -93,7 +93,8 @@
     "loanExtensionTitle": "Ampliación del préstamo",
     "duplicate": "Duplicar gasto",
     "recordRepayment": "Registrar devolución",
-    "extendLoan": "Ampliar préstamo"
+    "extendLoan": "Ampliar préstamo",
+    "contribute": "Meter o sacar dinero"
   },
   "groupScreen": {
     "andList": "{{list}} y {{last}}",
@@ -121,7 +122,8 @@
     "tabs": {
       "expenses": "Gastos",
       "balances": "Saldos",
-      "stats": "Estadísticas"
+      "stats": "Estadísticas",
+      "account": "Cuenta"
     },
     "extendLoan": "Ampliar préstamo",
     "recordRepayment": "Registrar devolución",
@@ -152,7 +154,8 @@
       "youOwe": " debes a ",
       "owes": " debe a "
     },
-    "markPaid": "Pagado"
+    "markPaid": "Pagado",
+    "contribute": "Meter dinero"
   },
   "useDeleteExpense": {
     "deleted": "«{{title}}» eliminado",

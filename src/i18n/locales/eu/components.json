@@ -64,7 +64,18 @@
     "repeatNow": "Orain erregistratzen da, eta gero hilabete bakoitzeko {{day}}. egunean.",
     "repeatLater": "Lehen aldiz data honetan erregistratuko da: {{date}}. Gero, hilabete bakoitzeko {{day}}. egunean.",
     "repeatShortMonths": "Hilabete laburragoetan, azken egunean.",
-    "repeatAuto": "Bere kabuz sortzen da, inork aplikazioa ireki ez arren. «Editatu taldea» atalean pausatu edo ezabatu dezakezu."
+    "repeatAuto": "Bere kabuz sortzen da, inork aplikazioa ireki ez arren. «Editatu taldea» atalean pausatu edo ezabatu dezakezu.",
+    "kindContribution": "Ekarpena",
+    "kindWithdrawal": "Ateratzea",
+    "contributionTitle": "Ekarpena: {{name}}",
+    "withdrawalTitle": "Dirua ateratzea: {{name}}",
+    "contributionPlaceholder": "Ekarpena (aukerakoa)",
+    "withdrawalPlaceholder": "Ateratzea (aukerakoa)",
+    "contributionWho": "Nork sartzen du dirua?",
+    "withdrawalWho": "Nork ateratzen du dirua?",
+    "contributionHelp": "Kontu komunera sartzen da, eta pertsona honi geratzen zaionari gehitzen zaio.",
+    "withdrawalHelp": "Kontu komunetik pertsona honentzat ateratzen da, eta geratzen zaionetik kentzen da. Ez da gastutzat hartzen.",
+    "outOfPocketHelp": "Bere poltsikotik ordaindua: jarritako dirutzat hartzen da, eta ez da kontutik ateratzen."
   },
   "groupActions": {
     "archived": "«{{name}}» artxibatuta",
@@ -118,7 +129,14 @@
     "invalidAmount": "Zenbatekoren bat ez da baliozkoa.",
     "totalLent": "Mailegatutakoa guztira: {{amount}}",
     "saving": "Gordetzen…",
-    "leave": "Irten taldetik"
+    "leave": "Irten taldetik",
+    "typePot": "Kontu komuna",
+    "typePotHelp": "Hainbat pertsonak dirua sartzen dute kontu batean, eta gastuak hortik ordaintzen dira.",
+    "namePlaceholderPot": "Etxeko kontua",
+    "potName": "Kontu komuna",
+    "defaultSplit": "Nola banatzen dira gastuak?",
+    "defaultSplitHelp": "Gastu berri bakoitza banaketa honekin hasten da; gastu jakin batean alda dezakezu. 2 zati dituenak 1 duenak baino bi aldiz gehiago ordaintzen du.",
+    "missingShares": "Eman norbaiti gutxienez zati bat (behean)."
   },
   "loanSummary": {
     "youLent": "Zuk mailegatua",
@@ -204,5 +222,18 @@
     "paid": "Ordaindua",
     "share": "Zatia",
     "byMonth": "Hilabeteka"
+  },
+  "potSummary": {
+    "left": "Kontuan geratzen dena",
+    "overdrawn": "Kontua zorretan dago",
+    "youHave": "Geratzen zaizu: {{amount}}",
+    "youOwe": "Sartu beharrekoa: {{amount}}",
+    "empty": "Oraindik ez dago mugimendurik. Hasi kontuan dirua sartzen.",
+    "you": " (zu)",
+    "contributed": "Sartutakoa",
+    "spent": "Gastatutakoa",
+    "personLeft": "Geratzen zaiona",
+    "personOwes": "Sartu beharrekoa",
+    "help": "Pertsona bakoitzari geratzen zaionaren batura kontuan dagoena da. «Sartutakoa» atalak bere poltsikotik ordaindutakoa barne hartzen du, ateratakoa kenduta."
   }
 }

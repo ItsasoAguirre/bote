@@ -51,7 +51,9 @@
       "participantNotInGroup": "{{what}}: banaketan taldean ez dagoen norbait dago.",
       "unknownSplit": "{{what}}: banaketa ezezaguna.",
       "badSplit": "{{what}}: banaketa ez da baliozkoa.",
-      "invalid": "{{what}}: {{problem}}"
+      "invalid": "{{what}}: {{problem}}",
+      "badDefaultSplit": "Kideren baten banaketa lehenetsia ez da baliozkoa.",
+      "badPot": "Babeskopiako kontu komuna ez da baliozkoa."
     }
   },
   "exportFiles": {
@@ -93,6 +95,11 @@
     "settleUpAll": "Nola kitatu (talde osoa, gaur egun)",
     "whoPaid": "Ordaindu du: {{list}}",
     "whoReceived": "Jaso du: {{list}}",
-    "whoShares": "Bakoitzaren zatia: {{list}}"
+    "whoShares": "Bakoitzaren zatia: {{list}}",
+    "inAccount": "Kontuan geratzen dena",
+    "putIn": "Sartutakoa",
+    "contribution": "Ekarpena",
+    "withdrawal": "Ateratzea",
+    "left": "Geratzen zaiona"
   }
 }
