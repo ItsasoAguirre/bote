@@ -11,11 +11,11 @@ export function useDeleteExpense() {
   const showToast = useToast();
 
   return (groupId: string, expense: Expense) => {
-    void deleteExpense(groupId, expense.id);
+    deleteExpense(groupId, expense);
     showToast({
       message: t('useDeleteExpense.deleted', { title: expense.title }),
       actionLabel: t('useDeleteExpense.undo'),
-      onAction: () => void restoreExpense(groupId, expense),
+      onAction: () => restoreExpense(groupId, expense),
     });
   };
 }

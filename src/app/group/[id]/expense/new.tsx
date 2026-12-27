@@ -61,7 +61,8 @@ export default function NewExpenseScreen() {
         me={me}
         allowRepeat
         onSubmit={(input, options) => {
-          void (options?.repeatMonthly ? addRecurring(group.id, input) : addExpense(group.id, input));
+          if (options?.repeatMonthly) void addRecurring(group.id, input);
+          else addExpense(group.id, input);
           router.back();
         }}
       />

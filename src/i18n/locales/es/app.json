@@ -25,7 +25,9 @@
       "mobileOnly": "Importar solo está disponible en la app del móvil.",
       "unreadable": "No se ha podido leer el archivo."
     },
-    "offline": "Sin conexión: estás viendo la última copia guardada. Los cambios necesitan internet.",
+    "offline": "Sin conexión: estás viendo la última copia guardada. Puedes añadir, editar y borrar gastos: se enviarán al volver la conexión.",
+    "pending_one": "🕓 {{count}} cambio pendiente de enviar",
+    "pending_other": "🕓 {{count}} cambios pendientes de enviar",
     "notConfigured": "Falta configurar el servidor (Supabase). Mira supabase/README.md.",
     "allSettled": "Estás al día en todos tus grupos 🎉",
     "owedToMe": "Te deben",
@@ -130,6 +132,7 @@
     "paidBy_other": "Pagado por {{names}}",
     "noExpenses": "Todavía no hay gastos. Añade el primero.",
     "expenseHint": "Mantén pulsado para editar, duplicar o eliminar",
+    "pending": "🕓 Pendiente de enviar",
     "repaymentTo": "Reembolso a {{name}}",
     "paymentRecorded": "Pago de {{from}} a {{to}} registrado",
     "undo": "Deshacer",
@@ -165,7 +168,9 @@
   },
   "groupsStore": {
     "saveFailedTitle": "No se ha podido guardar",
-    "saveFailedMessage": "Comprueba tu conexión a internet e inténtalo de nuevo."
+    "saveFailedMessage": "Comprueba tu conexión a internet e inténtalo de nuevo.",
+    "rejectedTitle": "Cambios no guardados",
+    "rejectedMessage": "El servidor no ha aceptado estos cambios y se han descartado:\n\n{{titles}}\n\nPuede que otra persona haya borrado el gasto o a un participante, o que ya no puedas editar el grupo."
   },
   "readOnly": {
     "banner": "👀 Solo lectura: puedes ver los gastos y los saldos, pero no cambiarlos.",

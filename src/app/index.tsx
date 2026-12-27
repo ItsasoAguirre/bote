@@ -20,7 +20,7 @@ import { useGroups } from '@/store/groups';
 export default function GroupsScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { ready, groups, status, refresh, me, importGroup } = useGroups();
+  const { ready, groups, status, pendingCount, refresh, me, importGroup } = useGroups();
   const [importing, setImporting] = useState(false);
 
   /** Pick a backup file, show what it contains, and create the group if confirmed. */
@@ -116,6 +116,11 @@ export default function GroupsScreen() {
           <AppText variant="caption" color={theme.text}>
             {status === 'offline' ? t('groupsScreen.offline') : t('groupsScreen.notConfigured')}
           </AppText>
+          {pendingCount > 0 ? (
+            <AppText variant="caption" color={theme.text} style={{ fontWeight: '600' }}>
+              {t('groupsScreen.pending', { count: pendingCount })}
+            </AppText>
+          ) : null}
         </View>
       ) : null}
       <FlatList
