@@ -235,5 +235,10 @@
     "personLeft": "Geratzen zaiona",
     "personOwes": "Sartu beharrekoa",
     "help": "Pertsona bakoitzari geratzen zaionaren batura kontuan dagoena da. «Sartutakoa» atalak bere poltsikotik ordaindutakoa barne hartzen du, ateratakoa kenduta."
+  },
+  "surprise": {
+    "heart": "Bihotz bat",
+    "robin": "Txantxangorri bat",
+    "close": "Ukitu ixteko"
   }
 }
