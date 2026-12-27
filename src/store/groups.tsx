@@ -9,14 +9,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 
 import { t } from '@/i18n';
 import { nextColor } from '@/lib/colors';
 import { planImport, type GroupBackup } from '@/lib/backup';
 import { newId } from '@/lib/id';
 import { applyChanges, createOutbox, type PendingChange } from '@/lib/outbox';
-import { registerForPushNotifications } from '@/lib/push';
+import { Notifications, registerForPushNotifications } from '@/lib/push';
 import { dateKey, planRecurrence, resumeDate } from '@/lib/recurring';
 import { sendChange, withTimeout } from '@/lib/send-change';
 import {
@@ -290,19 +290,30 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(timer);
   }, [status, sync]);
 
-  // Live updates: any change on the server triggers a (debounced) refetch.
+  // Live updates: any change on the server triggers a (debounced) refetch. Changes made while the
+  // channel is down are never delivered, so also refetch each time it (re)connects, and when a
+  // notification arrives with the app open.
   useEffect(() => {
     if (!userId) return;
     const scheduleRefresh = () => {
       if (refreshTimer.current) clearTimeout(refreshTimer.current);
       refreshTimer.current = setTimeout(() => void refresh(), 300);
     };
-    const channel = supabase.channel('group-changes');
+    const channel = supabase.channel('group-changes', {
+      // Report SUBSCRIBED only once changes are really being delivered, so none is missed in between.
+      config: { postgres_changes_options: { wait: true } },
+    });
     for (const table of ['groups', 'members', 'categories', 'expenses', 'recurring_expenses']) {
       channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleRefresh);
     }
-    channel.subscribe();
+    // Called again after every reconnection, not only the first time.
+    channel.subscribe((state) => {
+      if (state === 'SUBSCRIBED') scheduleRefresh();
+    });
+    const received =
+      Platform.OS === 'web' ? null : Notifications.addNotificationReceivedListener(scheduleRefresh);
     return () => {
+      received?.remove();
       if (refreshTimer.current) clearTimeout(refreshTimer.current);
       void supabase.removeChannel(channel);
     };
