@@ -235,5 +235,10 @@
     "personLeft": "Le queda",
     "personOwes": "Le toca meter",
     "help": "Lo que le queda a cada persona suma lo que hay en la cuenta. «Ha metido» incluye lo que pagó de su bolsillo y ya descuenta lo que ha retirado."
+  },
+  "surprise": {
+    "heart": "Un corazón",
+    "robin": "Un petirrojo",
+    "close": "Toca para cerrar"
   }
 }

@@ -235,5 +235,10 @@
     "personLeft": "Left",
     "personOwes": "Needs to put in",
     "help": "What each person has left adds up to what is in the account. “Put in” includes what they paid out of pocket, minus what they took out."
+  },
+  "surprise": {
+    "heart": "A heart",
+    "robin": "A robin",
+    "close": "Tap to close"
   }
 }
