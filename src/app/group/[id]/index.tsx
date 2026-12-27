@@ -9,6 +9,7 @@ import { useExpenseActions } from '@/components/expense-actions';
 import { LoanSummaryCard } from '@/components/loan-summary';
 import { PotHeaderCard, PotPeople } from '@/components/pot-summary';
 import { StatsView } from '@/components/stats-view';
+import { SurpriseOnOpen } from '@/components/surprise';
 import { useToast } from '@/components/toast';
 import { AppText, Avatar, Button, Card, Segmented } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -242,6 +243,7 @@ export default function GroupScreen() {
           />
         </SafeAreaView>
       )}
+      {me ? <SurpriseOnOpen key={me} memberId={me} /> : null}
     </View>
   );
 }
