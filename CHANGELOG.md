@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/ItsasoAguirre/bote/compare/v1.4.0...v1.5.0) (2026-12-27)
+
+
+### Novedades
+
+* **groups:** add occasional surprises when opening a group ([#39](https://github.com/ItsasoAguirre/bote/issues/39)) ([c628665](https://github.com/ItsasoAguirre/bote/commit/c6286650c054bcc56e18590637199897b2494629))
+
 ## [1.4.0](https://github.com/ItsasoAguirre/bote/compare/v1.3.0...v1.4.0) (2026-12-27)
 
 
