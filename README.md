@@ -14,11 +14,15 @@ App móvil para **repartir gastos en grupo**: viajes, pisos compartidos, cenas�
   - **Varios pagadores** en un mismo gasto.
   - **Ingresos**: dinero que entra desde fuera, por ejemplo un Bizum que recibe Ana pero es para Beto.
 - **Saldos** y **cómo saldar** con el menor número de pagos; saldo global de todos tus grupos.
+- **Sin conexión**: se consulta la última copia guardada y se pueden añadir, editar y borrar gastos,
+  ingresos y reembolsos; se envían al volver la conexión. Lo demás necesita internet.
 - **Categorías con emoji** (predefinidas y propias) y **estadísticas**: gráfico por categoría,
   por persona y por mes.
 - **Pagos recurrentes** mensuales (alquiler, suscripciones…), creados por el servidor.
 - **Préstamos**: quién presta, a quién, cuánto se ha devuelto y cuánto queda.
-- **Notificaciones push**: nuevo gasto, «te han pagado», ingresos para ti. Se pueden silenciar por grupo.
+- **Cuenta común**: varias personas meten dinero en una cuenta y los gastos salen de ahí. Aportaciones,
+  retiradas, reparto por defecto (p. ej. 50/25/25), cuánto queda y cuánto le queda a cada persona.
+- **Notificaciones push**: nuevo gasto, «te han pagado», ingresos para ti; en una cuenta común, todo el grupo se entera de cada movimiento. Se pueden silenciar por grupo.
 - **Exportar**: resumen en **PDF** y **copia de seguridad** que se puede volver a importar
   (formato en [`docs/backup-format.md`](docs/backup-format.md)).
 - **Idiomas**: castellano, inglés y euskera. Sigue el idioma del móvil o se elige en la app (🌐); las
@@ -68,6 +72,7 @@ Fuera de prod, la pantalla principal muestra el entorno en el título («Mis gru
 |---|---|
 | `npm start` / `start:prod` / `start:local` | Arranca la app en ese entorno |
 | `npm run lint` · `npm run typecheck` | Lint y comprobación de tipos |
+| `npm test` | Pruebas (`src/**/*.test.ts`); requiere Node.js 22.18 o posterior |
 | `npm run db:start` / `db:stop` / `db:reset` | Supabase local (requiere Docker) |
 | `npm run db:new <nombre>` | Crea una migración nueva |
 

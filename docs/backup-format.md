@@ -27,7 +27,7 @@ y lo puede volver a importar (*pantalla principal → Importar*).
 | `name` | texto (1–100) | Nombre del grupo. |
 | `emoji` | texto o `null` | Emoji del grupo. `null` = sin emoji (la app muestra 👥). |
 | `currency` | texto (3 letras) | Moneda ISO 4217: `"EUR"`, `"USD"`, `"GBP"`… |
-| `type` | `"expenses"` \| `"loan"` | Gastos compartidos o préstamo. |
+| `type` | `"expenses"` \| `"loan"` \| `"pot"` | Gastos compartidos, préstamo o cuenta común. |
 | `members` | lista de [participantes](#participante) | Al menos uno. |
 | `categories` | lista de [categorías propias](#categoría-propia) | Las predefinidas no se incluyen. |
 | `expenses` | lista de [movimientos](#movimiento) | Gastos, ingresos y reembolsos. |
@@ -43,6 +43,11 @@ No se exporta nada personal de quien exporta: ni el código de invitación, ni q
 | `id` | texto | Identificador. Solo tiene que ser único dentro del archivo. |
 | `name` | texto (1–60) | Nombre. |
 | `color` | texto o `null` | Color en hexadecimal (`"#C92A2A"`). `null` = color automático. |
+| `isPot` | booleano (opcional) | Solo en `"pot"`: `true` en la cuenta común, que es un participante más pero no una persona. Tiene que haber exactamente una. |
+| `defaultWeight` | entero 0–1000 (opcional) | Solo en `"pot"`: partes con las que empieza cada gasto nuevo. Si falta, 1. |
+
+En un grupo `"pot"`, una aportación es un `transfer` de una persona a la cuenta, una retirada es un
+`transfer` de la cuenta a una persona, y los gastos los paga normalmente la cuenta (`paidBy`).
 
 ### Categoría propia
 
@@ -108,6 +113,7 @@ Los mismos campos que un [movimiento](#movimiento) **excepto** `date` y `recurri
 - `version` no es una versión que esta app sepa leer.
 - Falta el nombre, la moneda no tiene 3 letras, el tipo es desconocido o no hay participantes.
 - Hay participantes repetidos o sin nombre, o categorías incompletas.
+- Un grupo `"pot"` no tiene exactamente una cuenta común, u otro tipo de grupo tiene alguna.
 - Algún movimiento o pago recurrente:
   - tiene un tipo, importe (no entero o ≤ 0) o fecha no válidos;
   - hace referencia a un participante que no está en `members` (en `paidBy`, `splitAmong`,
@@ -135,6 +141,7 @@ dejar un grupo descuadrado.
 - `version` es `1`. Cualquier cambio que haga que una versión anterior de la app no pueda leer el archivo
   sube este número.
 - Añadir un campo **opcional** no cambia la versión: las versiones anteriores lo ignoran.
+- Un tipo de grupo nuevo (como `"pot"`) tampoco: las versiones anteriores rechazan solo esos archivos.
 - Una app que encuentra una versión mayor que la suya rechaza el archivo y pide actualizar.
 
 ## Ejemplo completo

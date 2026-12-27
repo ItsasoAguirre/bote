@@ -28,8 +28,8 @@ git switch -c feat/mi-cambio        # rama desde develop
 git push -u origin feat/mi-cambio   # y abrir un pull request hacia develop
 ```
 
-1. **Pull request a `develop`**. GitHub Actions pasa los checks (lint, typecheck, commits y título del
-   pull request). Se fusiona con **squash**: el título del pull request es el mensaje del commit, así
+1. **Pull request a `develop`**. GitHub Actions pasa los checks (lint, typecheck, tests, commits y título
+   del pull request). Se fusiona con **squash**: el título del pull request es el mensaje del commit, así
    que debe seguir las convenciones. Al fusionarlo, se prueba en **dev**:
    - web → se publica sola en `bote--dev.expo.app`;
    - migraciones nuevas de `supabase/migrations/` → aplicarlas en dev a mano;
@@ -146,7 +146,15 @@ escrito en el código: todos están en `src/i18n/locales/<idioma>/*.json` y se u
 ```bash
 npm run lint
 npm run typecheck
+npm test
 ```
+
+Si el cambio se ve en la app, el pull request **lleva siempre capturas** de las pantallas afectadas, en
+tamaño de móvil y con datos de prueba (nunca reales). Las imágenes no se quedan en `develop`:
+
+1. Un commit las añade en `docs/pr-<número>/` y el siguiente las borra (con el squash no queda rastro).
+2. En la descripción se enlazan por el commit que las añadió:
+   `https://raw.githubusercontent.com/ItsasoAguirre/bote/<sha>/docs/pr-<número>/<imagen>.jpg`.
 
 Si el cambio toca la base de datos: una migración **nueva** en `supabase/migrations/` (nunca editar las
 ya aplicadas) y comprobar con `supabase/checks/schema_fingerprint.sql` que dev y prod quedan iguales

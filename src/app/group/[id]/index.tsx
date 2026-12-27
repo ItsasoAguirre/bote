@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useActionSheet } from '@/components/action-sheet';
 import { useExpenseActions } from '@/components/expense-actions';
 import { LoanSummaryCard } from '@/components/loan-summary';
+import { PotHeaderCard, PotPeople } from '@/components/pot-summary';
 import { StatsView } from '@/components/stats-view';
 import { useToast } from '@/components/toast';
 import { AppText, Avatar, Button, Card, Segmented } from '@/components/ui';
@@ -18,6 +19,7 @@ import { findCategory, INCOME_CATEGORY, TRANSFER_CATEGORY } from '@/lib/categori
 import { groupEmoji } from '@/lib/group-emoji';
 import { formatMoney } from '@/lib/money';
 import { joinNames } from '@/lib/names';
+import { POT_EMOJIS, potMovement } from '@/lib/pot';
 import { expensePayments } from '@/lib/split';
 import { appEnv } from '@/lib/supabase';
 import { INVITE_HOST } from '@/config/environments';
@@ -74,6 +76,7 @@ export default function GroupScreen() {
   if (!group) return null;
 
   const isLoan = group.type === 'loan';
+  const isPot = group.type === 'pot';
   const editable = canEdit(group);
   const invite = () =>
     inviteSheet.show({
@@ -143,7 +146,7 @@ export default function GroupScreen() {
           <LoanSummaryCard group={group} me={me} />
         ) : (
           <>
-            <Card style={{ flexDirection: 'row' }}>
+            {isPot ? <PotHeaderCard group={group} me={me} /> : <Card style={{ flexDirection: 'row' }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <AppText variant="caption">{t('groupScreen.totalSpent')}</AppText>
                 <AppText variant="heading">{money(totalSpent(group))}</AppText>
@@ -169,11 +172,11 @@ export default function GroupScreen() {
                   </AppText>
                 )}
               </Pressable>
-            </Card>
+            </Card>}
             <Segmented
               options={[
                 { value: 'expenses', label: t('groupScreen.tabs.expenses') },
-                { value: 'balances', label: t('groupScreen.tabs.balances') },
+                { value: 'balances', label: isPot ? t('groupScreen.tabs.account') : t('groupScreen.tabs.balances') },
                 { value: 'stats', label: t('groupScreen.tabs.stats') },
               ]}
               value={tab}
@@ -186,7 +189,7 @@ export default function GroupScreen() {
       {isLoan || tab === 'expenses' ? (
         <ExpensesList group={group} />
       ) : tab === 'balances' ? (
-        <BalancesView group={group} me={me} />
+        isPot ? <PotPeople group={group} me={me} /> : <BalancesView group={group} me={me} />
       ) : (
         <StatsView group={group} me={me} />
       )}
@@ -213,6 +216,24 @@ export default function GroupScreen() {
             />
           </View>
         </SafeAreaView>
+      ) : isPot ? (
+        <SafeAreaView edges={['bottom']} style={{ padding: Spacing.md, flexDirection: 'row', gap: Spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <Button
+              title={t('groupScreen.contribute')}
+              variant="secondary"
+              onPress={() =>
+                router.push({ pathname: '/group/[id]/expense/new', params: { id: group.id, preset: 'contribute' } })
+              }
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button
+              title={t('groupScreen.addExpense')}
+              onPress={() => router.push({ pathname: '/group/[id]/expense/new', params: { id: group.id } })}
+            />
+          </View>
+        </SafeAreaView>
       ) : (
         <SafeAreaView edges={['bottom']} style={{ padding: Spacing.md }}>
           <Button
@@ -229,6 +250,7 @@ function ExpensesList({ group }: { group: Group }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const actions = useExpenseActions(group);
+  const { status, pendingExpenses } = useGroups();
   const nameOf = (memberId: string) => group.members.find((m) => m.id === memberId)?.name ?? '?';
   const sorted = [...group.expenses].sort((a, b) => b.date.localeCompare(a.date));
 
@@ -246,12 +268,17 @@ function ExpensesList({ group }: { group: Group }) {
         ? receivedBy(Object.keys(expensePayments(e)).map(nameOf), e.splitAmong.map(nameOf))
         : paidBy(Object.keys(expensePayments(e)).map(nameOf));
 
-  const emojiOf = (e: Expense) =>
-    e.kind === 'transfer'
-      ? TRANSFER_CATEGORY.emoji
-      : e.kind === 'income' && !e.category
-        ? INCOME_CATEGORY.emoji
-        : findCategory(group, e.category).emoji;
+  const signOf = (e: Expense) => {
+    const movement = potMovement(group, e);
+    if (movement) return movement === 'contribution' ? '+' : '−';
+    return e.kind === 'income' ? '+' : '';
+  };
+  const emojiOf = (e: Expense) => {
+    const movement = potMovement(group, e);
+    if (movement) return POT_EMOJIS[movement];
+    if (e.kind === 'transfer') return TRANSFER_CATEGORY.emoji;
+    return e.kind === 'income' && !e.category ? INCOME_CATEGORY.emoji : findCategory(group, e.category).emoji;
+  };
 
   return (
     <>
@@ -262,7 +289,7 @@ function ExpensesList({ group }: { group: Group }) {
         contentContainerStyle={{ paddingHorizontal: Spacing.md, gap: Spacing.sm, flexGrow: 1 }}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <AppText variant="caption">{t('groupScreen.noExpenses')}</AppText>
+            <AppText variant="caption">{group.type === 'pot' ? t('potSummary.empty') : t('groupScreen.noExpenses')}</AppText>
           </View>
         }
         renderItem={({ item }) => (
@@ -291,13 +318,17 @@ function ExpensesList({ group }: { group: Group }) {
                   {item.recurringId ? '🔁 ' : ''}
                 {subtitle(item)} · {formatDate(item.date, { day: 'numeric', month: 'short' })}
                 </AppText>
+                {/* While online they are sent in a moment: showing it would only flicker. */}
+                {status !== 'online' && pendingExpenses.has(item.id) ? (
+                  <AppText variant="caption">{t('groupScreen.pending')}</AppText>
+                ) : null}
               </View>
               <AppText
                 style={{ fontWeight: '700' }}
                 color={
-                  item.kind === 'transfer' ? theme.textSecondary : item.kind === 'income' ? theme.positive : theme.text
+                  signOf(item) === '+' ? theme.positive : item.kind === 'transfer' ? theme.textSecondary : theme.text
                 }>
-                {item.kind === 'income' ? '+' : ''}
+                {signOf(item)}
                 {formatMoney(item.amount, group.currency)}
               </AppText>
             </Card>
@@ -322,8 +353,8 @@ function BalancesView({ group, me }: { group: Group; me?: string }) {
   const money = (cents: number) => formatMoney(cents, group.currency);
 
   // No confirmation dialog: the toast offers "Deshacer" instead.
-  const markPaid = async (from: string, to: string, amount: number) => {
-    const id = await addExpense(group.id, {
+  const markPaid = (from: string, to: string, amount: number) => {
+    const payment = addExpense(group.id, {
       kind: 'transfer',
       title: t('groupScreen.repaymentTo', { name: nameOf(to) }),
       amount,
@@ -331,13 +362,11 @@ function BalancesView({ group, me }: { group: Group; me?: string }) {
       splitAmong: [to],
       date: new Date().toISOString(),
     });
-    if (id) {
-      showToast({
-        message: t('groupScreen.paymentRecorded', { from: nameOf(from), to: nameOf(to) }),
-        actionLabel: t('groupScreen.undo'),
-        onAction: () => void deleteExpense(group.id, id),
-      });
-    }
+    showToast({
+      message: t('groupScreen.paymentRecorded', { from: nameOf(from), to: nameOf(to) }),
+      actionLabel: t('groupScreen.undo'),
+      onAction: () => deleteExpense(group.id, payment),
+    });
   };
 
   /** Opens the share sheet (WhatsApp, Telegram…) with a ready-made reminder message. */
@@ -414,7 +443,7 @@ function BalancesView({ group, me }: { group: Group; me?: string }) {
               </View>
               {canEdit(group) ? (
                 <View style={{ flex: 1 }}>
-                  <Button title={t('groupScreen.markPaid')} variant="secondary" onPress={() => void markPaid(s.from, s.to, s.amount)} />
+                  <Button title={t('groupScreen.markPaid')} variant="secondary" onPress={() => markPaid(s.from, s.to, s.amount)} />
                 </View>
               ) : null}
             </View>

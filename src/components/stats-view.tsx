@@ -10,6 +10,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatDate } from '@/i18n';
 import { colorAt } from '@/lib/colors';
 import { formatMoney } from '@/lib/money';
+import { people, potOf } from '@/lib/pot';
 import { categoryTotals, expenseCount, memberTotals, monthlyTotals, totalIncome } from '@/lib/stats';
 import type { Group } from '@/lib/types';
 
@@ -48,7 +49,9 @@ export function StatsView({ group, me }: { group: Group; me?: string }) {
   const byCategory = categoryTotals(group, memberId);
   const total = byCategory.reduce((sum, c) => sum + c.amount, 0);
   const count = expenseCount(group, memberId);
-  const members = memberTotals(group);
+  // In a shared account the account pays, so only what each person spent is worth showing.
+  const pot = potOf(group);
+  const members = memberTotals(group).filter(({ member }) => !member.isPot);
   const months = monthlyTotals(group, memberId);
 
   // Incomes are shown apart: they never reduce the spending figures.
@@ -86,7 +89,7 @@ export function StatsView({ group, me }: { group: Group; me?: string }) {
         <StatTile label={scope === 'me' ? t('statsView.yourSpending') : t('statsView.totalSpending')} value={money(total)} />
         <StatTile label={t('statsView.expenses')} value={String(count)} />
         {scope === 'group' ? (
-          <StatTile label={t('statsView.perPerson')} value={money(Math.round(total / Math.max(group.members.length, 1)))} />
+          <StatTile label={t('statsView.perPerson')} value={money(Math.round(total / Math.max(people(group).length, 1)))} />
         ) : null}
       </View>
 
@@ -115,9 +118,9 @@ export function StatsView({ group, me }: { group: Group; me?: string }) {
         <>
           <AppText variant="heading">{t('statsView.byPerson')}</AppText>
           <Card style={{ gap: Spacing.md }}>
-            {members.map(({ member, paid, share }, i) => {
-              const max = Math.max(...members.map((m) => Math.max(m.paid, m.share)), 1);
-              const color = colorAt(group.members, i);
+            {members.map(({ member, paid, share }) => {
+              const max = Math.max(...members.map((m) => (pot ? m.share : Math.max(m.paid, m.share))), 1);
+              const color = colorAt(group.members, group.members.indexOf(member));
               return (
                 <View key={member.id} style={{ gap: 6 }}>
                   <View style={styles.row}>
@@ -127,23 +130,25 @@ export function StatsView({ group, me }: { group: Group; me?: string }) {
                       {member.id === me ? ` ${t('statsView.you')}` : ''}
                     </AppText>
                   </View>
-                  <View style={styles.row}>
-                    <AppText variant="caption" style={styles.barLabel}>
-                      {t('statsView.paid')}
-                    </AppText>
-                    <View style={{ flex: 1 }}>
-                      <Bar value={paid} max={max} color={color} />
+                  {pot ? null : (
+                    <View style={styles.row}>
+                      <AppText variant="caption" style={styles.barLabel}>
+                        {t('statsView.paid')}
+                      </AppText>
+                      <View style={{ flex: 1 }}>
+                        <Bar value={paid} max={max} color={color} />
+                      </View>
+                      <AppText variant="caption" style={styles.barValue}>
+                        {money(paid)}
+                      </AppText>
                     </View>
-                    <AppText variant="caption" style={styles.barValue}>
-                      {money(paid)}
-                    </AppText>
-                  </View>
+                  )}
                   <View style={styles.row}>
                     <AppText variant="caption" style={styles.barLabel}>
                       {t('statsView.share')}
                     </AppText>
                     <View style={{ flex: 1 }}>
-                      <Bar value={share} max={max} color={theme.textSecondary} />
+                      <Bar value={share} max={max} color={pot ? color : theme.textSecondary} />
                     </View>
                     <AppText variant="caption" style={styles.barValue}>
                       {money(share)}

@@ -41,7 +41,13 @@ export function buildBackup(group: Group, now = new Date()): GroupBackup {
       emoji: group.emoji ?? null,
       currency: group.currency,
       type: group.type ?? 'expenses',
-      members: group.members.map((m) => ({ id: m.id, name: m.name, color: m.color ?? null })),
+      members: group.members.map((m) => ({
+        id: m.id,
+        name: m.name,
+        color: m.color ?? null,
+        // Only shared accounts use these.
+        ...(group.type === 'pot' ? { isPot: m.isPot ?? false, defaultWeight: m.defaultWeight ?? 1 } : {}),
+      })),
       categories: group.categories ?? [],
       expenses: group.expenses,
       recurring: group.recurring ?? [],
@@ -65,7 +71,11 @@ export function backupFileName(group: Pick<Group, 'name'>, now = new Date()): st
 // ─── Reading a backup ─────────────────────────────────────────────────────
 
 const KINDS: ExpenseKind[] = ['expense', 'transfer', 'income'];
+const GROUP_TYPES: GroupType[] = ['expenses', 'loan', 'pot'];
 const MODES: SplitMode[] = ['equal', 'shares', 'amounts'];
+
+/** Same limit as the database. */
+const MAX_WEIGHT = 1000;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isText = (v: unknown, max: number): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
@@ -112,7 +122,7 @@ export function parseBackup(text: string): GroupBackup {
   if (!isObject(g)) fail(t('backup.errors.incomplete'));
   if (!isText(g.name, 100)) fail(t('backup.errors.badGroupName'));
   if (typeof g.currency !== 'string' || g.currency.length !== 3) fail(t('backup.errors.badCurrency'));
-  if (g.type !== 'expenses' && g.type !== 'loan') fail(t('backup.errors.unknownGroupType'));
+  if (!GROUP_TYPES.includes(g.type as GroupType)) fail(t('backup.errors.unknownGroupType'));
   if (!Array.isArray(g.members) || g.members.length === 0) fail(t('backup.errors.noMembers'));
 
   const memberIds = new Set<string>();
@@ -120,6 +130,14 @@ export function parseBackup(text: string): GroupBackup {
     if (!isObject(m) || typeof m.id !== 'string' || !isText(m.name, 60)) fail(t('backup.errors.memberWithoutName'));
     if (memberIds.has(m.id)) fail(t('backup.errors.duplicateMembers'));
     memberIds.add(m.id);
+    const weight = m.defaultWeight ?? 1;
+    if (!Number.isInteger(weight) || (weight as number) < 0 || (weight as number) > MAX_WEIGHT) {
+      fail(t('backup.errors.badDefaultSplit'));
+    }
+  }
+  // A shared account group has exactly one account; the other types have none.
+  if (g.members.filter((m) => m.isPot === true).length !== (g.type === 'pot' ? 1 : 0)) {
+    fail(t('backup.errors.badPot'));
   }
   for (const c of (g.categories ?? []) as unknown[]) {
     if (!isObject(c) || typeof c.id !== 'string' || !isText(c.emoji, 16) || !isText(c.name, 40)) {

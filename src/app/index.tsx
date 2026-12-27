@@ -14,13 +14,14 @@ import { BackupError } from '@/lib/backup';
 import { ExportUnavailable, pickBackup } from '@/lib/export';
 import { groupEmoji } from '@/lib/group-emoji';
 import { formatMoney } from '@/lib/money';
+import { people } from '@/lib/pot';
 import type { Group } from '@/lib/types';
 import { useGroups } from '@/store/groups';
 
 export default function GroupsScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { ready, groups, status, refresh, me, importGroup } = useGroups();
+  const { ready, groups, status, pendingCount, refresh, me, importGroup } = useGroups();
   const [importing, setImporting] = useState(false);
 
   /** Pick a backup file, show what it contains, and create the group if confirmed. */
@@ -33,7 +34,7 @@ export default function GroupsScreen() {
         t('groupsScreen.import.title'),
         t('groupsScreen.import.message', {
           name: g.name,
-          members: t('groupsScreen.import.members', { count: g.members.length }),
+          members: t('groupsScreen.import.members', { count: people(g).length }),
           movements: t('groupsScreen.import.movements', { count: g.expenses.length }),
         }) + (g.recurring.length ? ` ${t('groupsScreen.import.recurringPaused')}` : ''),
         [
@@ -116,6 +117,11 @@ export default function GroupsScreen() {
           <AppText variant="caption" color={theme.text}>
             {status === 'offline' ? t('groupsScreen.offline') : t('groupsScreen.notConfigured')}
           </AppText>
+          {pendingCount > 0 ? (
+            <AppText variant="caption" color={theme.text} style={{ fontWeight: '600' }}>
+              {t('groupsScreen.pending', { count: pendingCount })}
+            </AppText>
+          ) : null}
         </View>
       ) : null}
       <FlatList
@@ -217,7 +223,7 @@ function GroupRow({ group, balance, onLongPress }: { group: Group; balance?: num
             {group.name}
           </AppText>
           <AppText variant="caption" numberOfLines={1}>
-            {group.members.map((m) => m.name).join(', ')}
+            {people(group).map((m) => m.name).join(', ')}
           </AppText>
         </View>
         <GroupBalance balance={balance} currency={group.currency} total={totalSpent(group)} />

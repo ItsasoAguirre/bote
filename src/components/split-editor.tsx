@@ -87,6 +87,36 @@ function AmountInput({ value, onChange, label }: { value: string; onChange: (v: 
   );
 }
 
+/** "− ×2 +": how many shares a member has. */
+export function ShareStepper({ name, weight, onChange }: { name: string; weight: number; onChange: (weight: number) => void }) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  return (
+    <View style={styles.stepper}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('splitEditor.lessShareA11y', { name })}
+        disabled={weight === 0}
+        onPress={() => onChange(Math.max(0, weight - 1))}
+        hitSlop={6}
+        style={[styles.stepButton, { borderColor: theme.border, opacity: weight === 0 ? 0.3 : 1 }]}>
+        <AppText style={styles.stepText}>−</AppText>
+      </Pressable>
+      <AppText style={styles.weight} accessibilityLabel={t('splitEditor.sharesA11y', { count: weight })}>
+        ×{weight}
+      </AppText>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('splitEditor.moreShareA11y', { name })}
+        onPress={() => onChange(weight + 1)}
+        hitSlop={6}
+        style={[styles.stepButton, { borderColor: theme.border }]}>
+        <AppText style={styles.stepText}>+</AppText>
+      </Pressable>
+    </View>
+  );
+}
+
 // ─── Paid by ──────────────────────────────────────────────────────────────
 
 export function PayersEditor({
@@ -235,28 +265,7 @@ export function SplitEditor({
             const w = weights[m.id] ?? 0;
             return (
               <MemberLine key={m.id} group={group} memberId={m.id} dimmed={w === 0}>
-                <View style={styles.stepper}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('splitEditor.lessShareA11y', { name: m.name })}
-                    disabled={w === 0}
-                    onPress={() => onWeightChange(m.id, Math.max(0, w - 1))}
-                    hitSlop={6}
-                    style={[styles.stepButton, { borderColor: theme.border, opacity: w === 0 ? 0.3 : 1 }]}>
-                    <AppText style={styles.stepText}>−</AppText>
-                  </Pressable>
-                  <AppText style={styles.weight} accessibilityLabel={t('splitEditor.sharesA11y', { count: w })}>
-                    ×{w}
-                  </AppText>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('splitEditor.moreShareA11y', { name: m.name })}
-                    onPress={() => onWeightChange(m.id, w + 1)}
-                    hitSlop={6}
-                    style={[styles.stepButton, { borderColor: theme.border }]}>
-                    <AppText style={styles.stepText}>+</AppText>
-                  </Pressable>
-                </View>
+                <ShareStepper name={m.name} weight={w} onChange={(next) => onWeightChange(m.id, next)} />
                 {preview(m.id)}
               </MemberLine>
             );

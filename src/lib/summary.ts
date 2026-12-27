@@ -3,6 +3,7 @@ import { currentLanguage, formatDate, t } from '@/i18n';
 import { computeBalances, computeExactBalances, computeSettlements, totalSpent } from './balances';
 import { findCategory, INCOME_CATEGORY, TRANSFER_CATEGORY } from './categories';
 import { formatExactMoney, formatMoney } from './money';
+import { people, POT_EMOJIS, potMovement, potOf, potSummary } from './pot';
 import { expensePayments, expenseShares } from './split';
 import { categoryTotals, groupInMonth, memberTotals, parseMonth, totalIncome } from './stats';
 import type { Expense, Group } from './types';
@@ -51,6 +52,10 @@ export function buildSummaryHtml(fullGroup: Group, now = new Date(), month?: str
   const anyRounded = group.members.some((m) => isRounded(m.id));
   const settlements = computeSettlements(month ? computeBalances(fullGroup) : balances);
   const perMember = memberTotals(group);
+  // Shared account: what each person put in, spent and has left, instead of who owes whom.
+  const pot = potOf(group);
+  const account = pot ? potSummary(group) : null;
+  const persons = people(group).length;
   const categories = categoryTotals(group);
   const movements = [...group.expenses].sort((a, b) => a.date.localeCompare(b.date));
   const dates = movements.map((m) => new Date(m.date));
@@ -92,11 +97,13 @@ export function buildSummaryHtml(fullGroup: Group, now = new Date(), month?: str
     return [
       t(m.kind === 'income' ? 'summary.whoReceived' : 'summary.whoPaid', { list: amounts(payments) }),
       t('summary.whoShares', { list: amounts(shares) }),
-      ...debts.map((d) => `<b>${owes(d)}</b>`),
+      ...(pot ? [] : debts.map((d) => `<b>${owes(d)}</b>`)),
     ].join('<br />');
   };
 
   const categoryOf = (m: Expense) => {
+    const movement = potMovement(group, m);
+    if (movement) return `${POT_EMOJIS[movement]} ${e(t(`summary.${movement}`))}`;
     const c =
       m.kind === 'transfer'
         ? TRANSFER_CATEGORY
@@ -143,19 +150,23 @@ export function buildSummaryHtml(fullGroup: Group, now = new Date(), month?: str
 </head>
 <body>
   <h1>${e(group.emoji ?? '👥')} ${e(group.name)}</h1>
-  <div class="sub">${e(period)} · ${e(t('summary.movementCount', { count: group.expenses.length }))} · ${e(t('summary.peopleCount', { count: group.members.length }))} · ${e(group.currency)}</div>
+  <div class="sub">${e(period)} · ${e(t('summary.movementCount', { count: group.expenses.length }))} · ${e(t('summary.peopleCount', { count: persons }))} · ${e(group.currency)}</div>
 
   <div class="tiles">
     <div class="tile"><div class="label">${e(t('summary.totalSpent'))}</div><div class="value">${money(spent)}</div></div>
-    <div class="tile"><div class="label">${e(t('summary.perPerson'))}</div><div class="value">${money(Math.round(spent / Math.max(group.members.length, 1)))}</div></div>
+    <div class="tile"><div class="label">${e(t('summary.perPerson'))}</div><div class="value">${money(Math.round(spent / Math.max(persons, 1)))}</div></div>
+    ${pot ? `<div class="tile"><div class="label">${e(t('summary.inAccount'))}</div><div class="value">${money(potSummary(fullGroup).left)}</div></div>` : ''}
     ${income > 0 ? `<div class="tile"><div class="label">${e(t('summary.income'))}</div><div class="value pos">+${money(income)}</div></div>` : ''}
   </div>
 
   <h2>${e(t(month ? 'summary.monthBalances' : 'summary.balances'))}</h2>
   ${month ? `<p class="muted">${e(t('summary.monthBalancesHint'))}</p>` : ''}
   <table>
-    <tr><th>${e(t('summary.person'))}</th><th class="num">${e(t('summary.paid'))}</th><th class="num">${e(t('summary.share'))}</th><th class="num">${e(t('summary.balance'))}</th></tr>
-    ${perMember
+    <tr><th>${e(t('summary.person'))}</th><th class="num">${e(t(pot ? 'summary.putIn' : 'summary.paid'))}</th><th class="num">${e(t('summary.share'))}</th><th class="num">${e(t(pot ? 'summary.left' : 'summary.balance'))}</th></tr>
+    ${(account
+      ? account.people.map(({ member, contributed, spent: share }) => ({ member, paid: contributed, share }))
+      : perMember
+    )
       .map(
         ({ member, paid, share }) =>
           `<tr><td>${e(member.name)}</td><td class="num">${money(paid)}</td><td class="num">${exactMoney(share)}</td><td class="num">${balanceCell(member.id)}</td></tr>`,
@@ -164,9 +175,11 @@ export function buildSummaryHtml(fullGroup: Group, now = new Date(), month?: str
   </table>
   ${anyRounded ? `<p class="muted small">${e(t('summary.roundingNote'))}</p>` : ''}
 
-  <h2>${e(t(month ? 'summary.settleUpAll' : 'summary.settleUp'))}</h2>
+  ${pot ? '' : `<h2>${e(t(month ? 'summary.settleUpAll' : 'summary.settleUp'))}</h2>`}
   ${
-    settlements.length === 0
+    pot
+      ? ''
+      : settlements.length === 0
       ? `<p>${e(t('summary.allSettled'))}</p>`
       : `<ul>${settlements.map((s) => `<li>${owes(s)}</li>`).join('')}</ul>`
   }
