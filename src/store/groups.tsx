@@ -339,7 +339,15 @@ export function GroupsProvider({ children }: { children: ReactNode }) {
       const key = `${g.id}:${memberId}`;
       if (sentMe.current.has(key)) continue;
       sentMe.current.add(key);
-      void supabase.from('group_access').update({ member_id: memberId }).eq('group_id', g.id).eq('user_id', userId);
+      // The request is only sent on then/await. If it fails, the next refresh tries again.
+      supabase
+        .from('group_access')
+        .update({ member_id: memberId })
+        .eq('group_id', g.id)
+        .eq('user_id', userId)
+        .then(({ error }) => {
+          if (error) sentMe.current.delete(key);
+        });
     }
   }, [groups, me, userId, status]);
 
